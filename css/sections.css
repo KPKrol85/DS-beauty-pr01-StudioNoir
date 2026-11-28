@@ -877,6 +877,10 @@
   text-align: center;
 }
 
+.cta__symbol {
+  margin-bottom: var(--space-xl);
+}
+
 .cta__title {
   margin-bottom: var(--space-md);
 }

@@ -452,6 +452,14 @@
   mask: url("../assets/logo/studio-noir-mark-gold.svg") center / contain no-repeat;
 }
 
+/* Threshold device: the enlarged mark that closes the page, drawn in the
+   accent hairline tone so it stays quieter than the primary action. Forced
+   colors restore CanvasText through the rule below. */
+.brand-symbol--threshold {
+  inline-size: clamp(4.5rem, 3.5rem + 3vw, 6.5rem);
+  background-color: var(--color-line-accent);
+}
+
 @media (forced-colors: active) {
   .brand-symbol {
     forced-color-adjust: none;

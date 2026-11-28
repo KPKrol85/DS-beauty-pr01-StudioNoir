@@ -220,32 +220,9 @@ brand plate → studio manifesto → offer chapter → people and work → booki
 
 ### IMP-DESIGN-V2-06 — Develop the monogram into a restrained threshold device
 
-- **Status:** Proposed
-- **Priority:** P2
-- **Affected area:** `#final-cta`, the closing band with `#location`, the footer brand block, and the `.brand-symbol` usage in `css/components.css` and `css/sections.css`.
-- **Evidence:**
-  - Source: `.brand-symbol` masks `assets/logo/studio-noir-mark-gold.svg` and appears only as `.logo__symbol` (2.5rem) and `.footer__symbol` (3.5rem).
-  - Runtime / Visual: location (`#141418`), final CTA (`#18181e`), and footer (`#141418`) form three adjacent charcoal panels. The final CTA is a centered 40px title, text, and button with no visual anchor, 3,604px (1440px) or 6,188px (390px) after the last image.
-- **Current state:** The only ownable brand mark is used at logo size; the page closes on three similar panels without a final brand moment.
-- **Design judgment:** A single, consistently used device carries more identity than added decoration. The closing is the natural place to use it.
-- **Proposed improvement:** Define a monogram grammar with at most three appearances:
-  - **opening:** the header logo, unchanged;
-  - **closing:** a large, low-contrast or hairline-ring monogram that frames the final CTA, so location and CTA resolve into one composed end;
-  - **thresholds:** the 404 and offline pages (IMP-DESIGN-V2-07).
-
-  The monogram must never be used as a repeated pattern or wallpaper.
-- **Expected value:** An ownable recognition cue, a composed final impression, and continuity from the first screen to the last.
-- **Implementation scope:**
-  - Use the existing mark through the existing CSS-mask pattern in the theme gold, decorative and `aria-hidden`, with `forced-colors` handling matching `.brand-symbol`.
-  - No new SVG, JavaScript, or motion.
-  - Unchanged: the final CTA link, its text, and mobile contact-bar clearance.
-- **Dependencies:** IMP-DESIGN-V2-01 (closing band).
-- **Acceptance criteria:**
-  - The monogram appears only at the logo, the closing, and the threshold pages.
-  - At 390, 900, and 1440px in both themes, the closing reads as one composition, and the CTA remains its most prominent interactive element.
-  - The device is absent from the accessibility tree and renders correctly or is suppressed in forced colors.
-  - No overflow.
-  - `npm run build` and `npm run test:mobile-contact-bar` pass.
+- **Status:** COMPLETED — implemented and verified.
+- **Result:** One decorative monogram (72–104px, `--color-line-accent` tone) now leads the final CTA above its unchanged eyebrow, title, text, and action, closing the location–CTA band as one composition; the mark's own ring serves as the hairline, so no ring was added. The `.brand-symbol--threshold` modifier carries the size and tone for reuse on the threshold pages (IMP-DESIGN-V2-07), and the header and footer marks are unchanged by task constraint.
+- **Verification:** `git diff --check`, `npm run build`, `npm run test:mobile-contact-bar` (14/14), `npm run test:nav` (65/65), and `npm run test:reveal` (2/2) passed. Chromium review at 390, 900, and 1440px in both themes confirmed the composition and the action's prominence, with no overflow at 320×568, 320×256, or 640×400; the mark is `aria-hidden`, unfocusable, absent from the ARIA snapshot, follows live theme switching, and renders as `CanvasText` under emulated forced colors, and Tab from location reaches the unchanged `#booking` action clear of the contact bar. Firefox, WebKit, native high-contrast modes, and screen readers were not checked.
 - **Impact:** Medium
 - **Effort:** Small
 

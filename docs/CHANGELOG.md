@@ -32,6 +32,7 @@ When an implementation task is defined, apply this policy and state `Changelog: 
 
 ### Changed
 
+- Anchored the closing call to action with an enlarged, low-contrast Studio Noir monogram defined as a reusable decorative variant.
 - Unified index, price, and rating numerals under a lining-figure policy and kept Polish single-letter words off line ends in display text, short copy, the footer, and legal headings.
 - Reorganized the offer into a compact service menu with inline booking links and a distinct layout for signature packages.
 - Refined the light theme with a dark gallery chapter and ivory mats around the hero and stylist photographs.
