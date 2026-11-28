@@ -4,17 +4,23 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Studio Noir — Tryb offline</title>
+    <meta name="theme-color" content="#0b0b0e" />
     <link rel="icon" href="/assets/icons/favicon/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/assets/icons/favicon/favicon-96x96.png" type="image/png" sizes="96x96" />
     <link rel="icon" href="/assets/icons/favicon/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/css/style.css" />
+    <link rel="preload" href="/assets/fonts/playfair-display-variable.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin />
+    <script src="/theme-bootstrap.js"></script>
   </head>
   <body class="theme theme--dark">
-    <main class="section">
-      <div class="container">
+    <main class="edge-state">
+      <div class="container edge-state__content">
+        <span class="brand-symbol brand-symbol--threshold edge-state__symbol" aria-hidden="true"></span>
+        <p class="edge-state__wordmark">Studio Noir</p>
         <p class="eyebrow">Tryb offline</p>
-        <h1>Jesteś offline.</h1>
-        <p>Wróć do nas, gdy połączenie będzie aktywne.</p>
+        <h1 class="edge-state__title">Jesteś offline.</h1>
+        <p class="edge-state__text">Wróć do nas, gdy połączenie będzie aktywne.</p>
         <a class="button button--primary" href="/index.html">Wróć do strony</a>
       </div>
     </main>

@@ -900,6 +900,76 @@
   }
 }
 
+/* Edge states (404 and offline): the threshold mark and the wordmark lead the
+   page's one message and action, centered in the first view. The block grows
+   with its content instead of clipping it on short screens. */
+.edge-state {
+  display: grid;
+  align-items: center;
+  min-block-size: 100vh;
+  min-block-size: 100svh;
+  padding-block: var(--space-2xl);
+}
+
+.edge-state__content {
+  display: grid;
+  justify-items: center;
+  max-inline-size: 40rem;
+  text-align: center;
+}
+
+.edge-state__symbol {
+  margin-bottom: var(--space-md);
+}
+
+.edge-state__wordmark {
+  margin: 0 0 var(--space-2xl);
+  font-family: var(--font-display);
+  font-size: var(--fs-xl);
+  font-weight: 500;
+  line-height: var(--lh-display);
+  letter-spacing: -0.015em;
+  color: var(--color-ink-100);
+}
+
+.edge-state__title {
+  margin-bottom: var(--space-md);
+  font-size: var(--fs-chapter);
+  font-weight: 500;
+  text-wrap: balance;
+}
+
+.edge-state__text {
+  max-inline-size: 34rem;
+  margin-bottom: var(--space-lg);
+  text-wrap: pretty;
+}
+
+/* Edge pages have no mobile contact bar, so they drop its body clearance and
+   the first view needs no scrolling. */
+@media (max-width: 767px) {
+  body:has(> .edge-state) {
+    padding-bottom: 0;
+  }
+}
+
+/* Short landscape screens: a smaller mark and a tighter rhythm keep the
+   action inside the first view. */
+@media (max-height: 30rem) {
+  .edge-state {
+    padding-block: var(--space-lg);
+  }
+
+  .edge-state__symbol {
+    inline-size: 3rem;
+    margin-bottom: var(--space-xs);
+  }
+
+  .edge-state__wordmark {
+    margin-bottom: var(--space-lg);
+  }
+}
+
 .footer {
   padding: var(--space-3xl) 0 var(--space-xl);
   background: var(--color-ink-800);

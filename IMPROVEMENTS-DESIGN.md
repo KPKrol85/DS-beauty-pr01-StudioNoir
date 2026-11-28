@@ -228,28 +228,9 @@ brand plate → studio manifesto → offer chapter → people and work → booki
 
 ### IMP-DESIGN-V2-07 — Bring the 404 and offline pages into the Noir system
 
-- **Status:** Proposed
-- **Priority:** P2
-- **Affected area:** `404.html`, `offline.html`, and a small shared edge-state style in the existing CSS layers.
-- **Evidence:**
-  - Source: both pages contain one `<main class="section">` with an eyebrow, `h1`, sentence, and primary button. There is no brand symbol, header, or `theme-bootstrap.js`; the body is fixed to `theme--dark`, and `README.md` notes that they load CSS only.
-  - Visual: at 1440×900, the content sits in the top-left corner of an empty viewport, and both pages remain dark under a light color-scheme preference, unlike the four content pages.
-- **Current state:** The two threshold pages are the least composed screens and do not follow the visitor's theme.
-- **Design judgment:** Error and offline states are rare but memorable. A proportionate branded composition is enough; they should not become showpieces.
-- **Proposed improvement:** Compose a shared edge-state layout with the monogram device (IMP-DESIGN-V2-06), the Studio Noir wordmark, the existing message, and the existing action, centered or deliberately anchored. Both pages follow the resolved theme through the existing bootstrap script.
-- **Expected value:** Brand continuity in failure states and equal treatment of both themes across all six pages.
-- **Implementation scope:**
-  - No navigation, header, images, or JavaScript modules.
-  - Polish copy is unchanged.
-  - Unchanged: the offline precache guard (`/offline.html`), the 404 redirect rule, and the favicon declarations.
-  - Confirm during implementation that `theme-bootstrap.js` is available offline from the precache.
-- **Dependencies:** IMP-DESIGN-V2-06.
-- **Acceptance criteria:**
-  - Both pages render in the resolved theme without a flash of the opposite theme, at 390 and 1440px under both color-scheme preferences.
-  - The brand device and wordmark are present.
-  - The action is visible without scrolling at 320×568 and 667×375.
-  - `offline.html` renders from cache with the service worker active in `npm run preview`.
-  - `npm run build` passes.
+- **Status:** COMPLETED — implemented and verified.
+- **Result:** Both pages share one centered `.edge-state` composition in `css/sections.css`: the `.brand-symbol--threshold` mark and a Playfair Display wordmark lead the unchanged eyebrow, `h1`, sentence, and primary action, with a compact rhythm below 30rem viewport height. Both load `/theme-bootstrap.js` with `meta theme-color` and keep the static dark fallback without JavaScript; no header, navigation, `js/main.js`, or new assets were added, and the 404 rule, precache guard, and favicons are unchanged.
+- **Verification:** `git diff --check`, `npm run build`, `npm run test:theme-first-paint` (28/28), and `npm run test:mobile-contact-bar` (14/14) passed; a temporary Playwright probe against `npm run preview` passed 64/64 checks: stored-theme precedence and system fallback from the first frame with no opposite-theme class, the action within the first view at 320×568 and 667×375, no horizontal overflow, unclipped content at 320×256, focus, semantics, emulated forced colors, and return links. With the service worker active, the preview server stopped, and the context offline, an uncached URL rendered the fully styled `offline.html` from Cache Storage in both themes and its action opened the cached home page. Netlify's HTTP 404 routing, Firefox, WebKit, native high-contrast modes, and screen readers were not checked.
 - **Impact:** Low
 - **Effort:** Small
 
