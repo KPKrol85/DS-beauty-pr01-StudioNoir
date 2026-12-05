@@ -9,7 +9,18 @@ const PRIMARY_ICONS = [
   "/assets/icons/favicon/web-app-manifest-512x512.png",
   "/assets/icons/favicon/favicon.svg",
 ];
-const SCREENSHOT_SIZES = { wide: "1440x900", narrow: "390x844" };
+const SCREENSHOTS = {
+  wide: {
+    src: "/assets/screenshots/pwa/desktop-home-1440x900.jpg",
+    sizes: "1440x900",
+    label: "Strona główna Studio Noir w ciemnym motywie na komputerze",
+  },
+  narrow: {
+    src: "/assets/screenshots/pwa/mobile-home-390x844.jpg",
+    sizes: "390x844",
+    label: "Strona główna Studio Noir w ciemnym motywie na telefonie",
+  },
+};
 const SHORTCUTS = [
   { name: "Usługi", url: "/index.html#services", section: "services" },
   { name: "Galeria", url: "/index.html#gallery", section: "gallery" },
@@ -26,8 +37,8 @@ const readManifest = async (request) => {
   return response.json();
 };
 
-// Fetches the delivered file and decodes it in the browser, so the declared MIME
-// type and pixel size are checked against the actual image.
+// Fetches the served file for its MIME header and decodes it in the browser
+// to read its actual pixel dimensions.
 const inspectImage = async (page, src) => {
   const response = await page.request.get(src);
   expect(response.ok(), `${src} is served`).toBe(true);
@@ -50,19 +61,18 @@ test("screenshots match their declared size, type and form factor", async ({ pag
   const { screenshots } = await readManifest(request);
   await page.goto("/offline.html");
 
-  expect(screenshots).toHaveLength(4);
-  for (const formFactor of Object.keys(SCREENSHOT_SIZES)) {
-    expect(screenshots.filter((shot) => shot.form_factor === formFactor)).toHaveLength(2);
-  }
+  expect(screenshots).toHaveLength(2);
+  for (const [formFactor, expected] of Object.entries(SCREENSHOTS)) {
+    const matches = screenshots.filter((shot) => shot.form_factor === formFactor);
+    expect(matches, `one ${formFactor} screenshot`).toHaveLength(1);
 
-  for (const shot of screenshots) {
-    expect(shot.sizes).toBe(SCREENSHOT_SIZES[shot.form_factor]);
-    expect(shot.type).toBe("image/jpeg");
-    expect(shot.label.trim()).not.toBe("");
+    const [shot] = matches;
+    expect(shot).toMatchObject({ ...expected, type: "image/jpeg" });
 
     const image = await inspectImage(page, shot.src);
     expect(image.type).toBe(shot.type);
     expect(image.size, `${shot.src} pixel size`).toBe(shot.sizes);
+    expect(image.body.subarray(0, 3).toString("hex"), `${shot.src} JPEG signature`).toBe("ffd8ff");
 
     const [width, height] = shot.sizes.split("x").map(Number);
     for (const side of [width, height]) {
