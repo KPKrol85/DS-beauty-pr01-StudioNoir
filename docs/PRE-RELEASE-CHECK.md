@@ -13,7 +13,7 @@
 
 ## 1. Zakres i kompletność projektu
 
-- [ ] Wszystkie wymagane strony, sekcje i zaplanowane funkcjonalności zostały zaimplementowane.
+- [x] Wszystkie wymagane strony, sekcje i zaplanowane funkcjonalności zostały zaimplementowane.
 - [ ] Struktura projektu i dostarczone funkcjonalności są zgodne z zatwierdzonym zakresem.
 - [ ] Nie pozostały niedokończone komponenty, treści zastępcze, dane testowe ani niezamierzone, niedziałające elementy interaktywne.
 - [ ] Wspólne komponenty, w tym nawigacja, nagłówki, stopki i elementy interfejsu, są spójne na odpowiednich stronach.
