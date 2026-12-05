@@ -5,7 +5,8 @@ import { expect, test } from "@playwright/test";
 // control rendered by build/shared-footer.js (js/back-to-top.js), and theme
 // persistence across a reload and pages. First-paint theme resolution and
 // single-page switching are covered by tests/theme-first-paint.spec.js.
-// The short-height lightbox cases also check mobile contact-bar compatibility.
+// The lightbox cases also cover fullscreen (native and CSS fallback), touch
+// swipes, and mobile contact-bar compatibility at short heights.
 const DESKTOP = { width: 1280, height: 800 };
 const LEGAL_PAGES = ["/privacy.html", "/terms.html", "/cookies.html"];
 
@@ -153,6 +154,8 @@ test.describe("booking demo", () => {
   });
 });
 
+const pad = (value) => String(value).padStart(2, "0");
+
 const getLightbox = (page) => {
   const root = page.locator("[data-lightbox-root]");
   return {
@@ -161,11 +164,18 @@ const getLightbox = (page) => {
     dialog: page.getByRole("dialog", { name: "Podgląd zdjęcia" }),
     image: root.locator("[data-lightbox-image]"),
     caption: root.locator("[data-lightbox-caption]"),
-    close: root.getByRole("button", { name: "Zamknij" }),
+    description: root.locator("[data-lightbox-description]"),
+    counter: root.locator("[data-lightbox-counter]"),
+    // Its accessible name follows the state, so it is located by its hook.
+    fullscreen: root.locator("[data-lightbox-fullscreen]"),
+    close: root.getByRole("button", { name: "Zamknij", exact: true }),
     previous: root.getByRole("button", { name: "Poprzednie zdjęcie" }),
     next: root.getByRole("button", { name: "Następne zdjęcie" }),
   };
 };
+
+// The dialog's Tab stops in visual and DOM order.
+const lightboxControls = (lightbox) => [lightbox.fullscreen, lightbox.close, lightbox.previous, lightbox.next];
 
 // Make the loaded-candidate cases deterministic despite native lazy loading.
 const loadGalleryImages = async (lightbox) => {
@@ -173,6 +183,15 @@ const loadGalleryImages = async (lightbox) => {
   await lightbox.thumbnails.first().scrollIntoViewIfNeeded();
   await expect.poll(() => lightbox.thumbnails.locator("img").evaluateAll((images) =>
     images.every((img) => img.complete && img.naturalWidth > 0))).toBe(true);
+};
+
+// The live caption announces the position and description once; the counter
+// repeats the position visually and stays out of the accessibility tree.
+const expectLightboxCaption = async (lightbox, index, alt, count) => {
+  await expect(lightbox.caption).toHaveText(`Zdjęcie ${index + 1} z ${count}: ${alt}`);
+  await expect(lightbox.description).toHaveText(alt);
+  await expect(lightbox.counter).toHaveText(`${pad(index + 1)} / ${pad(count)}`);
+  await expect(lightbox.counter).toHaveAttribute("aria-hidden", "true");
 };
 
 // The dialog shows the thumbnail's image and description; the caption adds its position.
@@ -185,9 +204,10 @@ const expectLightboxImage = async (lightbox, index) => {
 
   await expect(lightbox.image).toHaveJSProperty("src", src);
   await expect(lightbox.image).toHaveAttribute("alt", alt);
-  await expect(lightbox.caption).toHaveText(`${alt} · ${index + 1} / ${count}`);
+  await expectLightboxCaption(lightbox, index, alt, count);
   await expect.poll(() => lightbox.image.evaluate((img) =>
     img.complete && img.naturalWidth > 0 && img.naturalHeight > 0)).toBe(true);
+  await expect(lightbox.image).not.toHaveClass(/\bis-loading\b/);
 };
 
 // Intersect with the viewport and every clipping ancestor, not just the img box.
@@ -220,6 +240,9 @@ const lightboxGeometry = (target) => target.evaluate((element) => {
       clip.top = Math.max(clip.top, rect.top + parent.clientTop);
       clip.bottom = Math.min(clip.bottom, rect.top + parent.clientTop + parent.clientHeight);
     }
+    // The fixed viewer's ancestors never clip it, including the root element
+    // that native fullscreen sets to overflow: hidden.
+    if (parentStyle.position === "fixed") break;
   }
   const dialog = element.closest('[role="dialog"]');
   const dialogStyle = getComputedStyle(dialog);
@@ -265,6 +288,12 @@ const expectLightboxFocus = async (control) => {
     return { fullyVisible, focusVisible, hit };
   }).toEqual({ fullyVisible: true, focusVisible: true, hit: true });
 };
+
+// The inert state of every page element outside the viewer, in document order.
+const backgroundInertState = (page) => page.evaluate(() =>
+  [...document.body.children]
+    .filter((element) => !element.matches("[data-lightbox-root]"))
+    .map((element) => element.inert));
 
 test.describe("gallery lightbox", () => {
   test("reuses all six loaded picture candidates without requesting their fallback variants", async ({ page }) => {
@@ -328,15 +357,18 @@ test.describe("gallery lightbox", () => {
     const expectFallback = async (index) => {
       await expect(lightbox.image).toHaveJSProperty("src", fallback[index].src);
       await expect(lightbox.image).toHaveAttribute("alt", fallback[index].alt);
-      await expect(lightbox.caption).toHaveText(`${fallback[index].alt} · ${index + 1} / 6`);
+      await expectLightboxCaption(lightbox, index, fallback[index].alt, 6);
       await expect.poll(() => lightbox.image.evaluate((img) =>
         img.complete && img.naturalWidth > 0 && img.naturalHeight > 0)).toBe(true);
+      await expect(lightbox.image).not.toHaveClass(/\bis-loading\b/);
     };
 
     try {
       await lightbox.thumbnails.first().click();
       await ready;
       await expect(lightbox.image).toHaveJSProperty("src", fallback[0].src);
+      // A pending photograph stays hidden until its response arrives.
+      await expect(lightbox.image).toHaveClass(/\bis-loading\b/);
       // Dispatch several changes in one task while the first image is still pending.
       await page.evaluate(() => {
         for (const key of ["ArrowRight", "ArrowRight", "ArrowRight", "ArrowRight", "ArrowLeft"]) {
@@ -361,7 +393,7 @@ test.describe("gallery lightbox", () => {
     }
   });
 
-  test("a thumbnail opens a modal dialog that takes focus, locks scrolling, and keeps Tab inside", async ({ page }) => {
+  test("a thumbnail opens a modal dialog that takes focus, isolates the page, locks scrolling, and keeps Tab inside", async ({ page }) => {
     await page.goto("/");
     const lightbox = getLightbox(page);
     const body = page.locator("body");
@@ -375,21 +407,62 @@ test.describe("gallery lightbox", () => {
     await expect(lightbox.root).toHaveAttribute("aria-hidden", "false");
     await expect(lightbox.dialog).toBeVisible();
     await expect(lightbox.dialog).toHaveAttribute("aria-modal", "true");
+    await expect(lightbox.dialog).toHaveAttribute("aria-describedby", "lightbox-caption");
+    await expect(lightbox.caption).toHaveAttribute("aria-live", "polite");
     await expect(lightbox.close).toBeFocused();
     await expectLightboxImage(lightbox, 2);
     await expect(body).toHaveCSS("overflow", "hidden");
 
-    // Close, Previous, and Next are the only Tab stops; Tab and Shift+Tab wrap at the ends.
-    for (const control of [lightbox.previous, lightbox.next, lightbox.close]) {
+    // Neither Tab, pointer, nor the accessibility tree reaches the page behind.
+    expect((await backgroundInertState(page)).every(Boolean)).toBe(true);
+    const outside = page.locator("[data-header] a[href]").first();
+    expect(await outside.evaluate((link) => {
+      link.focus();
+      return document.activeElement === link;
+    })).toBe(false);
+
+    // Fullscreen, Close, Previous, and Next are the only Tab stops, in visual
+    // order; Tab and Shift+Tab wrap at the ends.
+    for (const control of [lightbox.previous, lightbox.next, lightbox.fullscreen, lightbox.close]) {
       await page.keyboard.press("Tab");
       await expect(control).toBeFocused();
     }
+    await page.keyboard.press("Shift+Tab");
+    await expect(lightbox.fullscreen).toBeFocused();
     await page.keyboard.press("Shift+Tab");
     await expect(lightbox.next).toBeFocused();
     await expectLightboxImage(lightbox, 2);
 
     await page.keyboard.press("Enter");
     await expectLightboxImage(lightbox, 3);
+    await expect(lightbox.next).toBeFocused();
+  });
+
+  test("Tab wrapping skips hidden, invisible, and disabled controls in the dialog", async ({ page }) => {
+    await page.goto("/");
+    const lightbox = getLightbox(page);
+    await loadGalleryImages(lightbox);
+    await lightbox.thumbnails.first().click();
+    await lightbox.dialog.evaluate((dialog) => {
+      const button = (setup) => {
+        const element = document.createElement("button");
+        element.type = "button";
+        element.textContent = "Test";
+        setup(element);
+        return element;
+      };
+      dialog.prepend(button((element) => { element.disabled = true; }));
+      dialog.append(
+        button((element) => { element.hidden = true; }),
+        button((element) => { element.style.visibility = "hidden"; }),
+        button((element) => { element.disabled = true; }),
+      );
+    });
+
+    await lightbox.next.focus();
+    await page.keyboard.press("Tab");
+    await expect(lightbox.fullscreen).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
     await expect(lightbox.next).toBeFocused();
   });
 
@@ -421,10 +494,463 @@ test.describe("gallery lightbox", () => {
     // Focus returns to the thumbnail of the image last shown, not to the one that opened the dialog.
     await expect(lightbox.thumbnails.nth(1)).toBeFocused();
   });
+
+  test("closing restores each page element's previous inert state and the previous scroll lock", async ({ page }) => {
+    await page.goto("/");
+    const lightbox = getLightbox(page);
+    await loadGalleryImages(lightbox);
+    await page.evaluate(() => {
+      document.querySelector(".mobile-cta").inert = true;
+      document.body.style.overflow = "clip";
+    });
+    const before = await backgroundInertState(page);
+    expect(before).toContain(true);
+    expect(before).toContain(false);
+
+    await lightbox.thumbnails.nth(4).click();
+    await expect(page.locator("body")).toHaveCSS("overflow", "hidden");
+    expect((await backgroundInertState(page)).every(Boolean)).toBe(true);
+
+    await page.keyboard.press("Escape");
+    await expect(lightbox.thumbnails.nth(4)).toBeFocused();
+    expect(await backgroundInertState(page)).toEqual(before);
+    expect(await page.evaluate(() => document.body.style.overflow)).toBe("clip");
+  });
+
+  test("icons stay painted in forced colors, and only motion-enabled pointers move the arrows", async ({ page }) => {
+    await page.goto("/");
+    const lightbox = getLightbox(page);
+    await loadGalleryImages(lightbox);
+    await lightbox.thumbnails.first().click();
+    const arrowShift = () => lightbox.next.locator(".lightbox__icon").evaluate((icon) =>
+      new DOMMatrixReadOnly(getComputedStyle(icon).transform).e);
+
+    // Reduced motion (this file's default): the hovered arrow keeps its place.
+    await lightbox.next.hover();
+    expect(await arrowShift()).toBe(0);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await expect.poll(arrowShift).toBeCloseTo(2, 1);
+    await page.mouse.move(0, 0);
+
+    await page.emulateMedia({ reducedMotion: "reduce", forcedColors: "active" });
+    for (const control of lightboxControls(lightbox)) {
+      const icon = await control.locator(".lightbox__icon").evaluate((element) => {
+        const style = getComputedStyle(element);
+        return { adjust: style.forcedColorAdjust, color: style.backgroundColor, mask: style.maskImage };
+      });
+      expect(icon.adjust).toBe("none");
+      expect(icon.color).not.toBe("rgba(0, 0, 0, 0)");
+      expect(icon.mask).toMatch(/url\(/);
+    }
+  });
+});
+
+const fullscreenElementIsViewer = (page) =>
+  page.evaluate(() => document.fullscreenElement?.matches("[data-lightbox-root]") ?? false);
+
+// data-fullscreen distinguishes the native API from the CSS fallback; the
+// control's name always offers the available action.
+const expectFullscreenMode = async (lightbox, mode) => {
+  if (mode) {
+    await expect(lightbox.root).toHaveAttribute("data-fullscreen", mode);
+    await expect(lightbox.fullscreen).toHaveAccessibleName("Wyłącz pełny ekran");
+  } else {
+    await expect(lightbox.root).not.toHaveAttribute("data-fullscreen");
+    await expect(lightbox.fullscreen).toHaveAccessibleName("Włącz pełny ekran");
+  }
+};
+
+const expectDialogFillsViewport = async (lightbox) => {
+  const geometry = await lightbox.dialog.evaluate((dialog) => {
+    const { left, top, width, height } = dialog.getBoundingClientRect();
+    return { box: [left, top, width, height], viewport: [0, 0, innerWidth, innerHeight] };
+  });
+  expect(geometry.box).toEqual(geometry.viewport);
+};
+
+const collectPageErrors = (page) => {
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  return errors;
+};
+
+test.describe("lightbox fullscreen", () => {
+  // Real Fullscreen API: Playwright's Chromium grants the request after a trusted
+  // click and, without browser UI, delivers Escape to the page instead of
+  // handling it itself, so the viewer's own Escape handling is exercised.
+  test("native: the control and a double-click toggle it, and external exits and Escape stay in sync", async ({ page }) => {
+    await page.goto("/");
+    const lightbox = getLightbox(page);
+    const errors = collectPageErrors(page);
+    await loadGalleryImages(lightbox);
+    const imageRequests = [];
+    page.on("request", (request) => {
+      if (request.url().includes("/assets/img/")) imageRequests.push(request.url());
+    });
+
+    await lightbox.thumbnails.nth(1).click();
+    await expectFullscreenMode(lightbox, null);
+    await lightbox.fullscreen.click();
+    await expect.poll(() => fullscreenElementIsViewer(page)).toBe(true);
+    await expectFullscreenMode(lightbox, "native");
+    await expect(lightbox.fullscreen).toBeFocused();
+    await expectDialogFillsViewport(lightbox);
+    // Navigation and the caption remain available in fullscreen.
+    await lightbox.next.click();
+    await expectLightboxImage(lightbox, 2);
+    await lightbox.fullscreen.click();
+    await expect.poll(() => fullscreenElementIsViewer(page)).toBe(false);
+    await expectFullscreenMode(lightbox, null);
+
+    await lightbox.image.dblclick();
+    await expect.poll(() => fullscreenElementIsViewer(page)).toBe(true);
+    await expectFullscreenMode(lightbox, "native");
+    await lightbox.image.dblclick();
+    await expect.poll(() => fullscreenElementIsViewer(page)).toBe(false);
+    await expectFullscreenMode(lightbox, null);
+
+    // An exit the viewer did not start still resets its state.
+    await lightbox.fullscreen.click();
+    await expectFullscreenMode(lightbox, "native");
+    await page.evaluate(() => document.exitFullscreen());
+    await expect.poll(() => fullscreenElementIsViewer(page)).toBe(false);
+    await expectFullscreenMode(lightbox, null);
+    await expect(lightbox.dialog).toBeVisible();
+
+    // Escape leaves fullscreen first and closes the viewer from the standard view.
+    await lightbox.fullscreen.click();
+    await expectFullscreenMode(lightbox, "native");
+    await page.keyboard.press("Escape");
+    await expect.poll(() => fullscreenElementIsViewer(page)).toBe(false);
+    await expectFullscreenMode(lightbox, null);
+    await expect(lightbox.dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(lightbox.dialog).toHaveCount(0);
+    await expect(lightbox.thumbnails.nth(2)).toBeFocused();
+
+    expect(imageRequests).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+  test("native: closing releases fullscreen, restores the page, and the next opening starts in the standard view", async ({ page }) => {
+    await page.goto("/");
+    const lightbox = getLightbox(page);
+    await loadGalleryImages(lightbox);
+    const overflow = await page.evaluate(() => document.body.style.overflow);
+    const background = await backgroundInertState(page);
+
+    await lightbox.thumbnails.nth(3).click();
+    await lightbox.fullscreen.click();
+    await expectFullscreenMode(lightbox, "native");
+    await lightbox.close.click();
+    await expect.poll(() => fullscreenElementIsViewer(page)).toBe(false);
+    await expect(lightbox.dialog).toHaveCount(0);
+    await expect(lightbox.thumbnails.nth(3)).toBeFocused();
+    expect(await page.evaluate(() => document.body.style.overflow)).toBe(overflow);
+    expect(await backgroundInertState(page)).toEqual(background);
+
+    await page.keyboard.press("Enter");
+    await expect(lightbox.dialog).toBeVisible();
+    await expectFullscreenMode(lightbox, null);
+    expect(await page.evaluate(() => document.fullscreenElement)).toBeNull();
+    await expectLightboxImage(lightbox, 3);
+  });
+
+  test("fallback: without the Fullscreen API the viewer fills the viewport with CSS", async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(Document.prototype, "fullscreenEnabled", { configurable: true, get: () => false });
+    });
+    await page.goto("/");
+    const lightbox = getLightbox(page);
+    const errors = collectPageErrors(page);
+    await loadGalleryImages(lightbox);
+
+    await lightbox.thumbnails.first().click();
+    await lightbox.fullscreen.click();
+    await expectFullscreenMode(lightbox, "fallback");
+    expect(await page.evaluate(() => document.fullscreenElement)).toBeNull();
+    await expectDialogFillsViewport(lightbox);
+    for (const control of lightboxControls(lightbox)) {
+      expect((await lightboxGeometry(control)).hit).toBe(true);
+    }
+    await lightbox.next.click();
+    await expectLightboxImage(lightbox, 1);
+
+    await lightbox.image.dblclick();
+    await expectFullscreenMode(lightbox, null);
+    await lightbox.image.dblclick();
+    await expectFullscreenMode(lightbox, "fallback");
+
+    await page.keyboard.press("Escape");
+    await expectFullscreenMode(lightbox, null);
+    await expect(lightbox.dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(lightbox.dialog).toHaveCount(0);
+    await expect(lightbox.thumbnails.nth(1)).toBeFocused();
+    await expect(page.locator("body")).not.toHaveCSS("overflow", "hidden");
+
+    // The CSS state ends with the viewer.
+    await page.keyboard.press("Enter");
+    await lightbox.fullscreen.click();
+    await expectFullscreenMode(lightbox, "fallback");
+    await lightbox.close.click();
+    await expect(lightbox.root).not.toHaveAttribute("data-fullscreen");
+    await page.keyboard.press("Enter");
+    await expectFullscreenMode(lightbox, null);
+    expect(errors).toEqual([]);
+  });
+
+  test("fallback: a rejected request switches to the CSS view without an uncaught error", async ({ page }) => {
+    await page.addInitScript(() => {
+      window.__fullscreenRequests = 0;
+      Element.prototype.requestFullscreen = function () {
+        window.__fullscreenRequests += 1;
+        return Promise.reject(new TypeError("Permissions check failed"));
+      };
+    });
+    await page.goto("/");
+    const lightbox = getLightbox(page);
+    const errors = collectPageErrors(page);
+    await loadGalleryImages(lightbox);
+
+    for (let opening = 0; opening < 2; opening += 1) {
+      await lightbox.thumbnails.nth(5).click();
+      await expectFullscreenMode(lightbox, null);
+      await lightbox.fullscreen.click();
+      await expectFullscreenMode(lightbox, "fallback");
+      await expectDialogFillsViewport(lightbox);
+      await lightbox.fullscreen.click();
+      await expectFullscreenMode(lightbox, null);
+      await lightbox.fullscreen.click();
+      await expectFullscreenMode(lightbox, "fallback");
+      await lightbox.close.click();
+      await expect(lightbox.dialog).toHaveCount(0);
+      await expect(lightbox.thumbnails.nth(5)).toBeFocused();
+    }
+    expect(await page.evaluate(() => window.__fullscreenRequests)).toBe(4);
+    expect(errors).toEqual([]);
+  });
+
+  test("a request still pending when the viewer closes changes nothing in later openings", async ({ page }) => {
+    await page.addInitScript(() => {
+      const request = Element.prototype.requestFullscreen;
+      window.__heldRequests = [];
+      window.__fullscreenStates = [];
+      // The first two requests are held for the test to settle later.
+      Element.prototype.requestFullscreen = function (options) {
+        if (window.__heldRequests.length < 2) {
+          return new Promise((resolve, reject) => window.__heldRequests.push({ resolve, reject }));
+        }
+        return request.call(this, options);
+      };
+      // F9 lets a trusted key press complete a real native request on the viewer,
+      // standing in for the browser finishing an earlier session's request late.
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "F9") request.call(document.querySelector("[data-lightbox-root]"));
+      });
+      document.addEventListener("DOMContentLoaded", () => {
+        const root = document.querySelector("[data-lightbox-root]");
+        new MutationObserver(() => window.__fullscreenStates.push(root.dataset.fullscreen ?? null))
+          .observe(root, { attributeFilter: ["data-fullscreen"] });
+      });
+    });
+    await page.goto("/");
+    const lightbox = getLightbox(page);
+    const errors = collectPageErrors(page);
+    await loadGalleryImages(lightbox);
+    const settle = (index, outcome) => page.evaluate(([index, outcome]) => {
+      const held = window.__heldRequests[index];
+      if (outcome === "resolve") held.resolve();
+      else held.reject(new TypeError("Request denied"));
+    }, [index, outcome]);
+    const nextTask = () => page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
+    // A rejection that arrives after closing applies no fallback to the next opening.
+    await lightbox.thumbnails.first().click();
+    await lightbox.fullscreen.click();
+    // A second activation while the request is pending starts no other request.
+    await lightbox.fullscreen.click();
+    expect(await page.evaluate(() => window.__heldRequests.length)).toBe(1);
+    await page.keyboard.press("Escape");
+    await expect(lightbox.dialog).toHaveCount(0);
+    await page.keyboard.press("Enter");
+    await settle(0, "reject");
+    await nextTask();
+    await expectFullscreenMode(lightbox, null);
+
+    // A native entry completing for an earlier session is undone at once.
+    await lightbox.fullscreen.click();
+    await lightbox.close.click();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("F9");
+    await expect.poll(() => page.evaluate(() => document.fullscreenElement === null)).toBe(true);
+    await settle(1, "resolve");
+    await nextTask();
+    await expectFullscreenMode(lightbox, null);
+    expect(await page.evaluate(() => window.__fullscreenStates)).toEqual([]);
+
+    // The current session's own request still works.
+    await lightbox.fullscreen.click();
+    await expect.poll(() => fullscreenElementIsViewer(page)).toBe(true);
+    await expectFullscreenMode(lightbox, "native");
+    await page.keyboard.press("Escape");
+    await expectFullscreenMode(lightbox, null);
+    await page.keyboard.press("Escape");
+    await expect(lightbox.dialog).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+});
+
+// Real touch input through the Chrome DevTools Protocol, so the browser also
+// applies its own gesture handling (taps, scrolling) to the same touches.
+const touch = async (page, strokes, { pause = 0 } = {}) => {
+  const client = await page.context().newCDPSession(page);
+  const STEPS = 8;
+  const at = (step) => strokes.map(({ from, to }) => ({
+    x: from.x + (to.x - from.x) * step / STEPS,
+    y: from.y + (to.y - from.y) * step / STEPS,
+  }));
+  await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(0) });
+  if (pause) await page.waitForTimeout(pause);
+  for (let step = 1; step <= STEPS; step += 1) {
+    await client.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(step) });
+  }
+  await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await client.detach();
+};
+
+const centerOf = async (locator) => {
+  const box = await locator.boundingBox();
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+};
+
+const offset = (point, x, y) => ({ x: point.x + x, y: point.y + y });
+
+test.describe("lightbox touch navigation", () => {
+  test.use({ viewport: { width: 375, height: 812 }, hasTouch: true });
+
+  test("a horizontal swipe browses once; short, steep, slow, and two-finger touches do not", async ({ page }) => {
+    await page.goto("/");
+    const lightbox = getLightbox(page);
+    await loadGalleryImages(lightbox);
+    await lightbox.thumbnails.first().click();
+    await expectLightboxImage(lightbox, 0);
+    const stage = await centerOf(lightbox.image);
+
+    await touch(page, [{ from: offset(stage, 80, 0), to: offset(stage, -80, 0) }]);
+    await expectLightboxImage(lightbox, 1);
+    await touch(page, [{ from: offset(stage, -80, 10), to: offset(stage, 80, -10) }]);
+    await expectLightboxImage(lightbox, 0);
+    await touch(page, [{ from: offset(stage, -80, 0), to: offset(stage, 80, 0) }]);
+    await expectLightboxImage(lightbox, 5);
+
+    const ignored = [
+      [{ from: offset(stage, 15, 0), to: offset(stage, -15, 0) }],
+      [{ from: offset(stage, 40, -60), to: offset(stage, -40, 60) }],
+      [
+        { from: offset(stage, 60, -60), to: offset(stage, -60, -60) },
+        { from: offset(stage, 60, 60), to: offset(stage, -60, 60) },
+      ],
+    ];
+    for (const strokes of ignored) {
+      await touch(page, strokes);
+      await expectLightboxImage(lightbox, 5);
+    }
+    await touch(page, [{ from: offset(stage, 80, 0), to: offset(stage, -80, 0) }], { pause: 1100 });
+    await expectLightboxImage(lightbox, 5);
+    await expect(lightbox.dialog).toBeVisible();
+  });
+
+  // Taps come first: Chromium spends a tap that follows a swipe on stopping its fling.
+  test("taps activate the controls, and a swipe starting on a control navigates once without activating it", async ({ page }) => {
+    await page.goto("/");
+    const lightbox = getLightbox(page);
+    await loadGalleryImages(lightbox);
+    await lightbox.thumbnails.nth(2).click();
+    for (const control of lightboxControls(lightbox)) {
+      const box = await control.boundingBox();
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(48);
+    }
+
+    await lightbox.next.tap();
+    await expectLightboxImage(lightbox, 3);
+    await lightbox.previous.tap();
+    await expectLightboxImage(lightbox, 2);
+
+    const next = await centerOf(lightbox.next);
+    await touch(page, [{ from: next, to: offset(next, -120, 0) }]);
+    await expectLightboxImage(lightbox, 3);
+    const previous = await centerOf(lightbox.previous);
+    await touch(page, [{ from: previous, to: offset(previous, 120, 0) }]);
+    await expectLightboxImage(lightbox, 2);
+    const close = await centerOf(lightbox.close);
+    await touch(page, [{ from: close, to: offset(close, -120, 0) }]);
+    await expectLightboxImage(lightbox, 3);
+    await expect(lightbox.dialog).toBeVisible();
+  });
+
+  test("on a short viewport a vertical swipe scrolls the dialog natively instead of browsing", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 256 });
+    await page.goto("/");
+    const lightbox = getLightbox(page);
+    await loadGalleryImages(lightbox);
+    await lightbox.thumbnails.first().click();
+    const scrollTop = () => lightbox.dialog.evaluate((dialog) => dialog.scrollTop);
+    expect(await lightbox.dialog.evaluate((dialog) => dialog.scrollHeight > dialog.clientHeight)).toBe(true);
+
+    const start = await centerOf(lightbox.dialog);
+    await touch(page, [{ from: offset(start, 0, 60), to: offset(start, 0, -60) }]);
+    await expect.poll(scrollTop).toBeGreaterThan(0);
+    await expectLightboxImage(lightbox, 0);
+
+    await touch(page, [{ from: offset(start, 70, 0), to: offset(start, -70, 0) }]);
+    await expectLightboxImage(lightbox, 1);
+  });
 });
 
 test.describe("lightbox viewport reachability", () => {
-  for (const viewport of [{ width: 320, height: 256 }, { width: 667, height: 375 }, { width: 375, height: 812 }]) {
+  const VIEWPORTS = [
+    { width: 320, height: 256 },
+    { width: 667, height: 375 },
+    { width: 375, height: 812 },
+    { width: 900, height: 800 },
+    { width: 1440, height: 900 },
+  ];
+
+  // The standard view keeps the photograph dominant: on desktop widths it
+  // takes most of the viewport height, on portrait phones most of its width.
+  const expectDominantImage = (viewport, image) => {
+    if (viewport.width >= 900) expect(image.height).toBeGreaterThanOrEqual(viewport.height * 0.75);
+    if (viewport.height > viewport.width) expect(image.width).toBeGreaterThanOrEqual(viewport.width * 0.85);
+  };
+
+  // Both fullscreen modes share one layout; each must fill the viewport and keep
+  // the photograph, caption, and every control reachable.
+  const expectFullscreenLayout = async (page, lightbox, mode) => {
+    await revealLightboxTarget(page, lightbox, lightbox.fullscreen);
+    await lightbox.fullscreen.click();
+    await expectFullscreenMode(lightbox, mode);
+    expect(await fullscreenElementIsViewer(page)).toBe(mode === "native");
+    await expectDialogFillsViewport(lightbox);
+    await expect(lightbox.dialog).toHaveCSS("background-color", "rgb(11, 11, 14)");
+    await revealLightboxTarget(page, lightbox, lightbox.image);
+    const image = await lightboxGeometry(lightbox.image);
+    expect(image.fullyVisible).toBe(true);
+    expect(image.height).toBeGreaterThanOrEqual(image.usefulHeight - 1);
+    await revealLightboxTarget(page, lightbox, lightbox.caption);
+    for (const control of lightboxControls(lightbox)) {
+      await revealLightboxTarget(page, lightbox, control);
+      expect((await lightboxGeometry(control)).hit).toBe(true);
+    }
+    await lightbox.next.click();
+    await expectLightboxImage(lightbox, 1);
+    await revealLightboxTarget(page, lightbox, lightbox.fullscreen);
+    await lightbox.fullscreen.click();
+    await expectFullscreenMode(lightbox, null);
+    await expect.poll(() => fullscreenElementIsViewer(page)).toBe(false);
+  };
+
+  for (const viewport of VIEWPORTS) {
     for (const colorScheme of ["light", "dark"]) {
       test(`${viewport.width}x${viewport.height} ${colorScheme}: six inspectable images and modal controls`, async ({ page }) => {
         await page.setViewportSize(viewport);
@@ -435,6 +961,7 @@ test.describe("lightbox viewport reachability", () => {
         const lightbox = getLightbox(page);
         const body = page.locator("body");
         const contactBar = page.locator(".mobile-cta");
+        const hasContactBar = viewport.width < 768;
         const overflow = await body.evaluate((element) => element.style.overflow);
         await expect(lightbox.thumbnails).toHaveCount(6);
         await loadGalleryImages(lightbox);
@@ -443,8 +970,10 @@ test.describe("lightbox viewport reachability", () => {
         await expect(lightbox.root).toHaveAttribute("aria-hidden", "false");
         await expect(lightbox.close).toBeFocused();
         await expect(body).toHaveCSS("overflow", "hidden");
-        await expect(contactBar).toHaveCSS("visibility", "hidden");
+        if (hasContactBar) await expect(contactBar).toHaveCSS("visibility", "hidden");
         await expect(page.getByRole("navigation", { name: "Szybki kontakt" })).toHaveCount(0);
+        // The viewer keeps the darkroom palette in both themes.
+        await expect(lightbox.dialog).toHaveCSS("background-color", "rgb(20, 20, 24)");
         const pageY = await page.evaluate(() => scrollY);
 
         for (let index = 0; index < 6; index += 1) {
@@ -455,8 +984,9 @@ test.describe("lightbox viewport reachability", () => {
           expect(image.fullyVisible).toBe(true);
           expect(image.height).toBeGreaterThanOrEqual(image.usefulHeight - 1);
           expect(image.width).toBeGreaterThan(0);
+          expectDominantImage(viewport, image);
           await revealLightboxTarget(page, lightbox, lightbox.caption);
-          for (const control of [lightbox.close, lightbox.previous, lightbox.next]) {
+          for (const control of lightboxControls(lightbox)) {
             await revealLightboxTarget(page, lightbox, control);
             expect((await lightboxGeometry(control)).hit).toBe(true);
             await control.click({ trial: true });
@@ -474,11 +1004,12 @@ test.describe("lightbox viewport reachability", () => {
         // Keyboard traversal reveals controls and their outlines at both scroll ends.
         // Next is focused after pointer navigation: wrap forward, then backward.
         await lightbox.next.click();
-        for (const control of [lightbox.close, lightbox.previous, lightbox.next, lightbox.close]) {
+        const [fullscreen, close, previous, next] = lightboxControls(lightbox);
+        for (const control of [fullscreen, close, previous, next, fullscreen]) {
           await page.keyboard.press("Tab");
           await expectLightboxFocus(control);
         }
-        for (const control of [lightbox.next, lightbox.previous, lightbox.close, lightbox.next]) {
+        for (const control of [next, previous, close, fullscreen, next]) {
           await page.keyboard.press("Shift+Tab");
           await expectLightboxFocus(control);
         }
@@ -498,7 +1029,7 @@ test.describe("lightbox viewport reachability", () => {
           await expect(lightbox.image).not.toHaveAttribute("src");
           await expect(lightbox.thumbnails.nth(index)).toBeFocused();
           expect(await body.evaluate((element) => element.style.overflow)).toBe(overflow);
-          await expect(contactBar).toHaveCSS("visibility", "visible");
+          if (hasContactBar) await expect(contactBar).toHaveCSS("visibility", "visible");
         };
         await page.keyboard.press("Escape");
         await expectClosed(0);
@@ -513,6 +1044,27 @@ test.describe("lightbox viewport reachability", () => {
         await page.keyboard.press("ArrowRight");
         await lightbox.root.locator(".lightbox__overlay").click({ position: { x: 1, y: 1 } });
         await expectClosed(2);
+      });
+
+      // Native fullscreen, then the CSS fallback with the API reported unavailable.
+      test(`${viewport.width}x${viewport.height} ${colorScheme}: both fullscreen modes keep the photograph and controls reachable`, async ({ page }) => {
+        await page.setViewportSize(viewport);
+        await page.emulateMedia({ colorScheme });
+        await page.goto("/");
+        await expect(page.locator("html")).toHaveClass(new RegExp(`theme--${colorScheme}`));
+        const lightbox = getLightbox(page);
+        await loadGalleryImages(lightbox);
+        await lightbox.thumbnails.first().click();
+
+        await expectFullscreenLayout(page, lightbox, "native");
+        await page.evaluate(() => {
+          Object.defineProperty(document, "fullscreenEnabled", { configurable: true, get: () => false });
+        });
+        await page.keyboard.press("ArrowLeft");
+        await expectFullscreenLayout(page, lightbox, "fallback");
+        await page.keyboard.press("Escape");
+        await expect(lightbox.root).toBeHidden();
+        await expect(lightbox.thumbnails.nth(1)).toBeFocused();
       });
     }
   }
