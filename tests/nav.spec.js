@@ -205,7 +205,7 @@ const expectDesktopNavigation = async (nav) => {
   // Role queries skip anything hidden from assistive technology.
   await expect(nav.landmark).toBeVisible();
   await expect(nav.landmark.getByRole("list").getByRole("link")).toHaveText(NAV_LINKS);
-  await expect(nav.landmark.getByRole("link", { name: "Umów wizytę" })).toBeVisible();
+  await expect(nav.landmark.getByRole("link", { name: "Demo rezerwacji", exact: true })).toBeVisible();
   await expect(nav.landmark.getByRole("button", { name: /^Włącz tryb/ })).toBeVisible();
 };
 
@@ -300,7 +300,7 @@ test.describe("primary navigation state contract", () => {
     await expectMobileMenuOpen(nav);
     await expect(themeToggle).toBeFocused();
 
-    const cta = dialog.getByRole("link", { name: "Umów wizytę" });
+    const cta = dialog.getByRole("link", { name: "Demo rezerwacji", exact: true });
     await expect(cta).toHaveAttribute("href", "#booking");
     await cta.focus();
     await page.keyboard.press("Enter");
@@ -325,7 +325,7 @@ test.describe("primary navigation state contract", () => {
       await nav.toggle.click();
       await expectMobileMenuOpen(nav);
 
-      const cta = nav.landmark.getByRole("dialog").getByRole("link", { name: "Umów wizytę" });
+      const cta = nav.landmark.getByRole("dialog").getByRole("link", { name: "Demo rezerwacji", exact: true });
       await expect(cta).toHaveAttribute("href", "/index.html#booking");
       await cta.click();
 
@@ -442,7 +442,7 @@ test.describe("mobile menu viewport reachability", () => {
         const controls = nav.panel.locator("a[href], button");
         const first = controls.first();
         const theme = controls.last();
-        const booking = nav.panel.getByRole("link", { name: "Umów wizytę" });
+        const booking = nav.panel.getByRole("link", { name: "Demo rezerwacji", exact: true });
         const contactBar = page.locator(".mobile-cta");
         const hasContactBar = route === "/" && viewport.width < 768;
 
@@ -565,14 +565,17 @@ test.describe("mobile menu viewport reachability", () => {
 });
 
 test.describe("mobile header booking link", () => {
+  test.use({ reducedMotion: "reduce" });
+
   test("is skipped by Tab over the hero and reachable with a visible focus outline after it", async ({ page }) => {
     await page.setViewportSize(MOBILE);
     await page.goto("/");
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
     const header = page.locator("[data-header]");
     const logo = header.getByRole("link", { name: "Studio Noir" });
     const miniCta = page.locator("[data-header-mini-cta]");
     // The closed menu panel is aria-hidden, so only the header link can match.
-    const exposedCta = header.getByRole("link", { name: "Umów wizytę" });
+    const exposedCta = header.getByRole("link", { name: "Demo rezerwacji", exact: true });
 
     await expect(page.locator(".hero")).toBeInViewport();
     await expect(miniCta).toHaveJSProperty("inert", true);
@@ -583,19 +586,16 @@ test.describe("mobile header booking link", () => {
     await page.keyboard.press("Tab");
     await expect(getNav(page).toggle).toBeFocused();
 
-    await page.evaluate(() => {
-      const hero = document.querySelector(".hero");
-      window.scrollTo({ top: hero.offsetTop + hero.offsetHeight + 1, behavior: "instant" });
-    });
+    await page.locator("#services").evaluate((section) => section.scrollIntoView({ behavior: "instant" }));
     await expect(miniCta).toHaveClass(/\bis-visible\b/);
     await expect(miniCta).toHaveJSProperty("inert", false);
     await expect(exposedCta).toHaveCount(1);
     await expect(miniCta).toHaveCSS("opacity", "1");
 
-    await logo.focus();
+    await logo.evaluate((link) => link.focus({ preventScroll: true }));
     await page.keyboard.press("Tab");
     await expect(exposedCta).toBeFocused();
-    expect(await miniCta.evaluate((link) => link.matches(":focus-visible"))).toBe(true);
+    await expect.poll(() => miniCta.evaluate((link) => link.matches(":focus-visible"))).toBe(true);
     await expect(miniCta).toHaveCSS("outline-style", "solid");
     await expect(miniCta).toHaveCSS("outline-width", "2px");
 

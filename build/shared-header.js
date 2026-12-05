@@ -44,7 +44,7 @@ function renderHeader(page) {
   const miniCta = isHome
     ? `
         <a class="button header__booking header__mini-cta" href="#booking" data-header-mini-cta inert>
-          Umów wizytę
+          Demo rezerwacji
         </a>`
     : "";
 
@@ -73,7 +73,7 @@ function renderHeader(page) {
                 <!-- studio-noir:primary-navigation -->
               </ul>
               <div class="nav__cta">
-                <a class="button header__booking" href="${prefix}#booking">Umów wizytę</a>
+                <a class="button header__booking" href="${prefix}#booking">Demo rezerwacji</a>
                 <button class="theme-toggle" data-theme-toggle type="button" aria-label="Przełącz motyw kolorystyczny"></button>
               </div>
             </div>

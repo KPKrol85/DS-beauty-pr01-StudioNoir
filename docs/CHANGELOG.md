@@ -32,6 +32,7 @@ When an implementation task is defined, apply this policy and state `Changelog: 
 
 ### Changed
 
+- Clarified booking calls to action and accessible names to identify the demo and the service or stylist each card selects.
 - Replaced the PWA installation screenshot set with two dark-theme home page views for desktop and mobile.
 - Rebuilt the gallery lightbox as a photographic viewer with a dominant image, an icon toolbar, native fullscreen with a CSS fallback, swipe navigation, and background isolation for assistive technologies.
 - Composed the 404 and offline pages around the Studio Noir monogram and wordmark, rendering them in the visitor's stored or system theme from the first paint.

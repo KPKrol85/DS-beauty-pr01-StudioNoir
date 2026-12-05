@@ -835,6 +835,15 @@
    header keeps its height through --size-header. A compact symbol keeps the
    wordmark on one line at 360px; narrower screens drop the symbol. */
 @media (max-width: 413px) {
+  .header__inner:has(.header__mini-cta) {
+    gap: var(--space-xs);
+  }
+
+  .header__mini-cta {
+    padding-inline: var(--space-2xs);
+    letter-spacing: normal;
+  }
+
   .logo {
     column-gap: var(--space-xs);
     row-gap: 0;

@@ -64,6 +64,21 @@ const expectBooking = async (booking, state, { service = null, stylist = null } 
 };
 
 test.describe("booking demo", () => {
+  test("keeps both hero actions on one row at the wide installation screenshot size", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+
+    const actions = page.locator(".hero__actions");
+    await expect(actions.getByRole("link", { name: "Wypróbuj rezerwację", exact: true })).toBeVisible();
+    await expect(actions.getByRole("link", { name: "Zobacz usługi", exact: true })).toBeVisible();
+    const rows = await actions.getByRole("link").evaluateAll((links) =>
+      links.map((link) => link.getBoundingClientRect().top)
+    );
+    expect(rows).toHaveLength(2);
+    expect(Math.abs(rows[0] - rows[1])).toBeLessThan(1);
+  });
+
   test("starts unselected with a focusable, described, unavailable action", async ({ page }) => {
     await page.goto("/");
     const booking = getBooking(page);
@@ -88,8 +103,9 @@ test.describe("booking demo", () => {
     const booking = getBooking(page);
     const section = page.locator('main section[id="booking"]');
 
-    const preselect = async (linkName, choice) => {
-      const link = page.getByRole("link", { name: linkName });
+    const preselect = async (label, linkName, choice) => {
+      const link = page.getByRole("link", { name: linkName, exact: true });
+      await expect(link).toHaveText(label);
       await expect(link).toHaveAttribute("href", "#booking");
       await link.click();
       await expect(page).toHaveURL(/\/#booking$/);
@@ -99,13 +115,13 @@ test.describe("booking demo", () => {
       await expect(booking.choice(choice)).toBeInViewport();
     };
 
-    await preselect("Zarezerwuj usługę: Koloryzacja", "Koloryzacja");
+    await preselect("Wybierz usługę", "Wybierz usługę: Koloryzacja", "Koloryzacja");
     await expectBooking(booking, BOOKING_STATES.noStylist, { service: "Koloryzacja" });
 
-    await preselect("Zarezerwuj wizytę u Leona Zawadzkiego", "Leon");
+    await preselect("Wybierz stylistę", "Wybierz stylistę: Leon Zawadzki", "Leon");
     await expectBooking(booking, BOOKING_STATES.ready, { service: "Koloryzacja", stylist: "Leon" });
 
-    await preselect("Zarezerwuj usługę: Strzyżenie", "Strzyżenie");
+    await preselect("Wybierz usługę", "Wybierz usługę: Strzyżenie", "Strzyżenie");
     await expectBooking(booking, BOOKING_STATES.ready, { service: "Strzyżenie", stylist: "Leon" });
 
     // Keyboard order continues from the preselected choice, not from the section start.

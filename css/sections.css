@@ -78,6 +78,14 @@
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   }
 
+  .hero__actions {
+    column-gap: var(--space-xs);
+  }
+
+  .hero__actions .button--primary {
+    padding-inline: var(--space-md);
+  }
+
   .hero__visual img {
     aspect-ratio: 4 / 3;
   }
