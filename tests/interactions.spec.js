@@ -584,6 +584,38 @@ const expectDialogFillsViewport = async (lightbox) => {
   expect(geometry.box).toEqual(geometry.viewport);
 };
 
+// Lists each native transition the browser has completed: true for an entry,
+// false for an exit. Registered before the viewer's own fullscreenchange listener.
+const recordNativeTransitions = (page) => page.addInitScript(() => {
+  window.__nativeTransitions = [];
+  document.addEventListener("fullscreenchange", () => {
+    window.__nativeTransitions.push(document.fullscreenElement !== null);
+  });
+});
+
+const expectNativeTransitions = (page, transitions) =>
+  expect.poll(() => page.evaluate(() => window.__nativeTransitions)).toEqual(transitions);
+
+// The first native entry and every native exit start only once the test releases
+// them, so two viewing sessions overlap in a known order; the browser still
+// performs and reports every transition itself.
+const holdNativeFullscreen = (page) => page.addInitScript(() => {
+  const hold = (prototype, method, heldCalls) => {
+    const native = prototype[method];
+    const gate = Promise.withResolvers();
+    const calls = [];
+    prototype[method] = function (...args) {
+      const start = () => native.apply(this, args);
+      const call = calls.length < heldCalls ? gate.promise.then(start) : start();
+      calls.push(call);
+      return call;
+    };
+    return { calls, release: gate.resolve };
+  };
+  window.__nativeEntry = hold(Element.prototype, "requestFullscreen", 1);
+  window.__nativeExit = hold(Document.prototype, "exitFullscreen", Infinity);
+});
+
 const collectPageErrors = (page) => {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -748,6 +780,7 @@ test.describe("lightbox fullscreen", () => {
   });
 
   test("a request still pending when the viewer closes changes nothing in later openings", async ({ page }) => {
+    await recordNativeTransitions(page);
     await page.addInitScript(() => {
       const request = Element.prototype.requestFullscreen;
       window.__heldRequests = [];
@@ -755,7 +788,9 @@ test.describe("lightbox fullscreen", () => {
       // The first two requests are held for the test to settle later.
       Element.prototype.requestFullscreen = function (options) {
         if (window.__heldRequests.length < 2) {
-          return new Promise((resolve, reject) => window.__heldRequests.push({ resolve, reject }));
+          const held = Promise.withResolvers();
+          window.__heldRequests.push(held);
+          return held.promise;
         }
         return request.call(this, options);
       };
@@ -774,12 +809,14 @@ test.describe("lightbox fullscreen", () => {
     const lightbox = getLightbox(page);
     const errors = collectPageErrors(page);
     await loadGalleryImages(lightbox);
-    const settle = (index, outcome) => page.evaluate(([index, outcome]) => {
+    // The viewer awaited the request first, so it has handled the outcome once
+    // this later reaction to the same promise runs.
+    const settle = (index, outcome) => page.evaluate(async ([index, outcome]) => {
       const held = window.__heldRequests[index];
       if (outcome === "resolve") held.resolve();
       else held.reject(new TypeError("Request denied"));
+      await held.promise.catch(() => {});
     }, [index, outcome]);
-    const nextTask = () => page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 50)));
 
     // A rejection that arrives after closing applies no fallback to the next opening.
     await lightbox.thumbnails.first().click();
@@ -791,7 +828,6 @@ test.describe("lightbox fullscreen", () => {
     await expect(lightbox.dialog).toHaveCount(0);
     await page.keyboard.press("Enter");
     await settle(0, "reject");
-    await nextTask();
     await expectFullscreenMode(lightbox, null);
 
     // A native entry completing for an earlier session is undone at once.
@@ -799,9 +835,8 @@ test.describe("lightbox fullscreen", () => {
     await lightbox.close.click();
     await page.keyboard.press("Enter");
     await page.keyboard.press("F9");
-    await expect.poll(() => page.evaluate(() => document.fullscreenElement === null)).toBe(true);
+    await expectNativeTransitions(page, [true, false]);
     await settle(1, "resolve");
-    await nextTask();
     await expectFullscreenMode(lightbox, null);
     expect(await page.evaluate(() => window.__fullscreenStates)).toEqual([]);
 
@@ -813,6 +848,65 @@ test.describe("lightbox fullscreen", () => {
     await expectFullscreenMode(lightbox, null);
     await page.keyboard.press("Escape");
     await expect(lightbox.dialog).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
+  test("an earlier session's request completing after the current session's own request keeps fullscreen", async ({ page }) => {
+    await holdNativeFullscreen(page);
+    await page.goto("/");
+    const lightbox = getLightbox(page);
+    const errors = collectPageErrors(page);
+    await loadGalleryImages(lightbox);
+
+    await lightbox.thumbnails.first().click();
+    await lightbox.fullscreen.click();
+    await lightbox.close.click();
+    await page.keyboard.press("Enter");
+    await lightbox.fullscreen.click();
+    await expectFullscreenMode(lightbox, "native");
+
+    // The viewer has handled the earlier request once this later reaction runs.
+    await page.evaluate(async () => {
+      window.__nativeEntry.release();
+      await window.__nativeEntry.calls[0];
+    });
+    expect(await page.evaluate(() => window.__nativeExit.calls.length)).toBe(0);
+    await expectFullscreenMode(lightbox, "native");
+    expect(await fullscreenElementIsViewer(page)).toBe(true);
+    expect(errors).toEqual([]);
+  });
+
+  test("a request made while an earlier session's entry is being undone takes effect after that exit", async ({ page }) => {
+    await recordNativeTransitions(page);
+    await holdNativeFullscreen(page);
+    await page.goto("/");
+    const lightbox = getLightbox(page);
+    const errors = collectPageErrors(page);
+    await loadGalleryImages(lightbox);
+
+    await lightbox.thumbnails.first().click();
+    await lightbox.fullscreen.click();
+    await lightbox.close.click();
+    await page.keyboard.press("Enter");
+
+    // The earlier session's entry completes; the viewer's exit stays in progress.
+    await page.evaluate(() => window.__nativeEntry.release());
+    await expectNativeTransitions(page, [true]);
+    expect(await page.evaluate(() => window.__nativeExit.calls.length)).toBeGreaterThan(0);
+    await expectFullscreenMode(lightbox, null);
+
+    await lightbox.fullscreen.click();
+    await page.evaluate(async () => {
+      window.__nativeExit.release();
+      await Promise.all(window.__nativeExit.calls);
+    });
+    await expectFullscreenMode(lightbox, "native");
+    expect(await fullscreenElementIsViewer(page)).toBe(true);
+
+    await page.keyboard.press("Escape");
+    await expect.poll(() => fullscreenElementIsViewer(page)).toBe(false);
+    await expectFullscreenMode(lightbox, null);
+    await expect(lightbox.dialog).toBeVisible();
     expect(errors).toEqual([]);
   });
 });

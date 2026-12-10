@@ -53,6 +53,7 @@ export const initLightbox = () => {
   let fullscreenMode = null; // "native", "fallback", or null
   let nativeRequestSession = null;
   let pendingNativeRequest = null;
+  let pendingNativeExit = null;
   let swipe = null;
 
   const render = () => {
@@ -117,10 +118,17 @@ export const initLightbox = () => {
     fullscreenButton.setAttribute("aria-label", mode ? EXIT_FULLSCREEN_LABEL : ENTER_FULLSCREEN_LABEL);
   };
 
+  // Native fullscreen belongs to the open session once that session requests it,
+  // even when an earlier session's request is the one that completes.
+  const ownsNativeFullscreen = () => isOpen && nativeRequestSession === session;
+
   // Resolves once the browser has left fullscreen; null when there is nothing to release.
   const releaseNativeFullscreen = () => {
     if (document.fullscreenElement !== root) return null;
-    return document.exitFullscreen().catch(() => {});
+    pendingNativeExit ??= document.exitFullscreen().catch(() => {}).finally(() => {
+      pendingNativeExit = null;
+    });
+    return pendingNativeExit;
   };
 
   // Native fullscreen is used where the document allows it; otherwise, or when
@@ -130,11 +138,14 @@ export const initLightbox = () => {
     if (document.fullscreenEnabled && typeof root.requestFullscreen === "function") {
       if (pendingNativeRequest === request) return;
       pendingNativeRequest = request;
-      nativeRequestSession = request;
       try {
+        // The browser drops a request made while an earlier exit is in progress.
+        if (pendingNativeExit) await pendingNativeExit;
+        if (request !== session) return;
+        nativeRequestSession = request;
         // The fullscreenchange listener records the state once the browser applies it.
         await root.requestFullscreen({ navigationUI: "hide" });
-        if (request !== session) releaseNativeFullscreen();
+        if (!ownsNativeFullscreen()) releaseNativeFullscreen();
         return;
       } catch {
         // Rejected, for example by a permissions policy: use the fallback.
@@ -229,7 +240,7 @@ export const initLightbox = () => {
   // handling, and undoes a request that settles after its session ended.
   document.addEventListener("fullscreenchange", () => {
     if (document.fullscreenElement === root) {
-      if (isOpen && nativeRequestSession === session) {
+      if (ownsNativeFullscreen()) {
         setFullscreenMode("native");
       } else {
         releaseNativeFullscreen();
