@@ -16,9 +16,9 @@
 - [x] Wszystkie wymagane strony, sekcje i zaplanowane funkcjonalności zostały zaimplementowane.
 - [x] Struktura projektu i dostarczone funkcjonalności są zgodne z zatwierdzonym zakresem.
 - [x] Nie pozostały niedokończone komponenty, treści zastępcze, dane testowe ani niezamierzone, niedziałające elementy interaktywne.
-- [ ] Wspólne komponenty, w tym nawigacja, nagłówki, stopki i elementy interfejsu, są spójne na odpowiednich stronach.
-- [ ] Wymagane strony pomocnicze i stany aplikacji, w tym 404, potwierdzenie sukcesu, stan pusty i tryb offline, są dostępne tam, gdzie mają zastosowanie.
-- [ ] Nie pominięto żadnej istotnej funkcjonalności ani wymagania projektowego.
+- [x] Wspólne komponenty, w tym nawigacja, nagłówki, stopki i elementy interfejsu, są spójne na odpowiednich stronach.
+- [x] Wymagane strony pomocnicze i stany aplikacji, w tym 404, potwierdzenie sukcesu, stan pusty i tryb offline, są dostępne tam, gdzie mają zastosowanie.
+- [x] Nie pominięto żadnej istotnej funkcjonalności ani wymagania projektowego.
 
 ## 2. Interfejs, UX i responsywność
 
