@@ -32,6 +32,7 @@ When an implementation task is defined, apply this policy and state `Changelog: 
 
 ### Changed
 
+- Removed reserved space for the mobile contact bar from pages without it.
 - Prevented fullscreen transitions left over from a closed lightbox session from cancelling fullscreen in the next opening.
 - Clarified booking calls to action and accessible names to identify the demo and the service or stylist each card selects.
 - Replaced the PWA installation screenshot set with two dark-theme home page views for desktop and mobile.

@@ -748,7 +748,7 @@
 }
 
 @media (max-width: 767px) {
-  body {
+  body:has(.mobile-cta) {
     padding-bottom: var(--mobile-contact-bar-clearance);
   }
 

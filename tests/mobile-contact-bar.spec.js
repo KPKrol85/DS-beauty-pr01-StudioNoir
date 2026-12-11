@@ -27,7 +27,7 @@ const PHONE_NAME = "Telefon autora – zadzwoń do KP_Code Digital Studio pod nu
 const PHONE_HREF = "tel:+48533537091";
 // The shared control height (--size-control, css/tokens.css).
 const TOUCH_TARGET = 48;
-const ROUTES = ["/", "/privacy.html", "/terms.html", "/cookies.html"];
+const LEGAL_ROUTES = ["/privacy.html", "/terms.html", "/cookies.html"];
 
 test.use({ reducedMotion: "reduce" });
 
@@ -104,6 +104,18 @@ for (const viewport of VIEWPORTS) {
     }
   });
 }
+
+test("pages without the contact bar have no mobile bottom clearance", async ({ page }) => {
+  await page.setViewportSize(MOBILE);
+
+  for (const route of [...LEGAL_ROUTES, "/404.html", "/offline.html"]) {
+    const response = await page.goto(route);
+
+    expect(response?.ok(), route).toBe(true);
+    await expect(page.locator(".mobile-cta"), route).toHaveCount(0);
+    await expect(page.locator("body"), route).toHaveCSS("padding-bottom", "0px");
+  }
+});
 
 test.describe("two-action contact bar", () => {
   for (const viewport of BAR_VIEWPORTS) {
@@ -245,7 +257,7 @@ test.describe("two-action contact bar", () => {
     await expect(landmark).toBeVisible();
   });
 
-  for (const route of ROUTES) {
+  for (const route of ["/", ...LEGAL_ROUTES]) {
     test(`${route}: the footer keeps the KP_Code Instagram profile link`, async ({ page }) => {
       await page.setViewportSize(MOBILE);
       await page.goto(route);

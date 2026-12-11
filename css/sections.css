@@ -953,14 +953,6 @@
   text-wrap: pretty;
 }
 
-/* Edge pages have no mobile contact bar, so they drop its body clearance and
-   the first view needs no scrolling. */
-@media (max-width: 767px) {
-  body:has(> .edge-state) {
-    padding-bottom: 0;
-  }
-}
-
 /* Short landscape screens: a smaller mark and a tighter rhythm keep the
    action inside the first view. */
 @media (max-height: 30rem) {

@@ -47,7 +47,7 @@ Aktualny zakres:
 - **Stopka:** `build/shared-footer.js` jest kanonicznym źródłem wspólnej stopki strony głównej i stron prawnych: marki z opisem, grupy „Nawigacja” ze znacznikiem nawigacji, linków prawnych grupy „Informacje”, danych kontaktowych z atrybucją autora, linkiem do Map Google i kanałami kontaktu, linków społecznościowych i linii praw autorskich, a także przycisku „Wróć na górę” umieszczonego bezpośrednio za elementem `<footer>`. Transformacja HTML Vite zastępuje nią znacznik `<!-- studio-noir:shared-footer -->` w `index.html`, `privacy.html`, `terms.html` i `cookies.html` w development i buildzie produkcyjnym. Na stronie prawnej link do niej w grupie „Informacje” otrzymuje `aria-current="page"`; na stronie głównej żaden link prawny nie jest oznaczony. Transformacja stopki działa przed `build/primary-navigation.js`, który wypełnia listę „Nawigacja”. `404.html` i `offline.html` nie mają stopki.
 - **JavaScript:** `js/main.js` to jedyny punkt wejścia, ładowany przez stronę główną i strony prawne. Importuje moduły funkcjonalne i po załadowaniu DOM wywołuje ich funkcje `init*`. Moduły wyszukują swoje elementy przez atrybuty `data-*` i kończą działanie, gdy ich nie znajdą, dzięki czemu ten sam skrypt obsługuje wszystkie strony. `offline.html` i `404.html` ładują CSS i synchroniczny `public/theme-bootstrap.js`, który ustawia zapisany lub systemowy motyw przed pierwszym renderowaniem, ale nie ładują `js/main.js`, więc nie mają przełącznika motywu.
 - **Fokus nakładek:** `wrapTabFocus` z `js/wrap-tab-focus.js` obsługuje zawijanie Tab/Shift+Tab na granicach listy kontrolek w menu mobilnym i lightboxie. `js/nav.js` i `js/lightbox.js` nadal samodzielnie wybierają dostępne kontrolki i sprawdzają stan otwarcia.
-- **CSS:** `css/style.css` importuje warstwy w kolejności `tokens.css` → `base.css` → `layout.css` → `components.css` → `sections.css`. Motyw jasny nadpisuje tokeny kolorów w klasie `.theme--light`. Poniżej 768 px token `--mobile-contact-bar-clearance` z `css/tokens.css` dostarcza wspólny odstęp dla `padding-bottom` elementu `body` w `css/components.css` i `scroll-margin-bottom` opcji rezerwacji w `css/sections.css`, uwzględniając safe area; `404.html` i `offline.html` nie mają paska kontaktowego, więc ich wspólny układ `.edge-state` w `css/sections.css` zeruje ten odstęp; `js/booking.js` odczytuje obliczony margines oraz `scroll-padding-top` elementu `html` przy korekcie widoczności wyboru. `scroll-padding-top` w `css/base.css` (`--size-header` + `--space-md`) zatrzymuje przewijanie do fokusu i kotwic poniżej przyklejonego nagłówka.
+- **CSS:** `css/style.css` importuje warstwy w kolejności `tokens.css` → `base.css` → `layout.css` → `components.css` → `sections.css`. Motyw jasny nadpisuje tokeny kolorów w klasie `.theme--light`. Poniżej 768 px token `--mobile-contact-bar-clearance` z `css/tokens.css` uwzględnia safe area i określa `padding-bottom` elementu `body` na stronach z `.mobile-cta` (`css/components.css`) oraz `scroll-margin-bottom` opcji rezerwacji (`css/sections.css`). `js/booking.js` odczytuje obliczony margines oraz `scroll-padding-top` elementu `html` przy korekcie widoczności wyboru. `scroll-padding-top` w `css/base.css` (`--size-header` + `--space-md`) zatrzymuje przewijanie do fokusu i kotwic poniżej przyklejonego nagłówka.
 - **Build:** `vite.config.js` ustawia `appType: "mpa"`, `base: "/"` i siedem wejść: sześć stron HTML oraz `service-worker.js`. Lokalne pluginy: `studio-noir-shared-header` (`build/shared-header.js`) renderuje nagłówek, `studio-noir-shared-footer` (`build/shared-footer.js`) renderuje stopkę i przycisk „Wróć na górę”, `studio-noir-primary-navigation` (`build/primary-navigation.js`) renderuje nawigację, `studio-noir-css-custom-properties` sprawdza odwołania do właściwości niestandardowych, `studio-noir-social-image-urls` zamienia ścieżkę `og:image` na adres absolutny, a `studio-noir-precache` uzupełnia service worker o listę precache, listę obrazów buforowanych na żądanie i wersję cache.
 - **Pliki o stałych adresach:** `public/` zawiera manifest, favicony i ikony PWA (`assets/icons/favicon/`), ikony skrótów PWA (`assets/icons/shortcuts/`), zrzuty ekranu okna instalacji PWA (`assets/screenshots/pwa/`), `robots.txt`, `sitemap.xml` i `_redirects`; Vite kopiuje je do `dist/` bez przetwarzania.
 
@@ -64,6 +64,7 @@ Aktualny zakres:
 ├── AGENTS.md               # wspólne instrukcje agentów
 ├── CLAUDE.md               # odwołanie do AGENTS.md dla Claude Code
 ├── LICENSE.md
+├── THIRD-PARTY-NOTICES.md
 ├── index.html              # strona główna (układ jednostronicowy)
 ├── privacy.html            # polityka prywatności serwisu demonstracyjnego
 ├── terms.html              # regulamin serwisu demonstracyjnego
@@ -73,11 +74,13 @@ Aktualny zakres:
 ├── service-worker.js       # źródło service workera
 ├── assets/
 │   ├── fonts/              # fonty WOFF2
-│   └── img/
-│       ├── about/          # Studio: źródło about.png, warianty AVIF/WebP about-720/1200 (sekcja O studio)
-│       ├── hero/           # Campaign: źródło hero.png, warianty AVIF/WebP hero-720/1200
-│       ├── team/           # Team: źródła team-01…03.png, warianty AVIF/WebP team-01…03-480/800
-│       └── work/           # Work: źródła work-01…06.png, warianty AVIF/WebP work-01…06-480/800
+│   ├── icons/              # ikony interfejsu i profili społecznościowych
+│   ├── img/
+│   │   ├── about/          # Studio: źródło about.png, warianty AVIF/WebP about-720/1200 (sekcja O studio)
+│   │   ├── hero/           # Campaign: źródło hero.png, warianty AVIF/WebP hero-720/1200
+│   │   ├── team/           # Team: źródła team-01…03.png, warianty AVIF/WebP team-01…03-480/800
+│   │   └── work/           # Work: źródła work-01…06.png, warianty AVIF/WebP work-01…06-480/800
+│   └── logo/               # logo i monogram Studio Noir
 ├── build/
 │   ├── primary-navigation.js # wspólne wpisy i transformacja HTML nawigacji
 │   ├── shared-header.js    # wspólny nagłówek i warianty strony głównej/prawnych (transformacja HTML)
@@ -104,17 +107,22 @@ Aktualny zakres:
 │   └── back-to-top.js
 ├── public/
 │   ├── _redirects
+│   ├── font-licenses/      # licencje fontów (OFL)
 │   ├── manifest.webmanifest
 │   ├── robots.txt
 │   ├── sitemap.xml
+│   ├── theme-bootstrap.js  # motyw przed pierwszym renderowaniem
 │   └── assets/
 │       ├── icons/favicon/  # favicony, Apple touch icon i ikony manifestu PWA
 │       ├── icons/shortcuts/ # ikony skrótów PWA: źródła SVG i eksporty PNG 192×192
 │       └── screenshots/pwa/ # zrzuty ekranu okna instalacji PWA (JPEG)
 ├── docs/
 │   ├── CHANGELOG.md
+│   ├── PRE-RELEASE-CHECK.md # lista kontrolna przed wydaniem
 │   └── archive/
-│       └── improvements/   # zakończone raporty usprawnień
+│       ├── audits/         # zakończone audyty
+│       ├── improvements/   # zakończone raporty usprawnień
+│       └── plans/          # zakończone plany rozwoju
 ├── tests/
 │   ├── nav.spec.js         # testy regresji przeglądarkowej nawigacji
 │   ├── mobile-contact-bar.spec.js # testy regresji paska szybkiego kontaktu
@@ -423,7 +431,7 @@ Current scope:
 - **Footer:** `build/shared-footer.js` is the canonical source of the shared footer on the home page and the legal pages: the brand and its description, the "Nawigacja" group with the navigation marker, the legal links of the "Informacje" group, the contact details with the author attribution, the Google Maps link, and the contact channels, the social links, and the copyright line, plus the "Wróć na górę" button placed directly after the `<footer>` element. Vite's HTML transformation replaces the `<!-- studio-noir:shared-footer -->` marker with it in `index.html`, `privacy.html`, `terms.html`, and `cookies.html` during development and production builds. On a legal page, its own link in the "Informacje" group receives `aria-current="page"`; on the home page, no legal link is marked. The footer transform runs before `build/primary-navigation.js`, which fills the "Nawigacja" list. `404.html` and `offline.html` have no footer.
 - **JavaScript:** `js/main.js` is the single entry point, loaded by the home page and the legal pages. It imports the feature modules and calls their `init*` functions once the DOM is ready. Each module locates its elements through `data-*` attributes and exits early when they are absent, so the same script serves every page. `offline.html` and `404.html` load CSS and the synchronous `public/theme-bootstrap.js`, which applies the stored or system theme before the first paint, but not `js/main.js`, so they have no theme toggle.
 - **Overlay focus:** `wrapTabFocus` from `js/wrap-tab-focus.js` wraps Tab/Shift+Tab at the boundaries of the control list in the mobile menu and lightbox. `js/nav.js` and `js/lightbox.js` still select their own eligible controls and check their open state.
-- **CSS:** `css/style.css` imports the layers in the order `tokens.css` → `base.css` → `layout.css` → `components.css` → `sections.css`. The light theme overrides the colour tokens in the `.theme--light` class. Below 768 px, the `--mobile-contact-bar-clearance` token from `css/tokens.css` supplies shared clearance for `padding-bottom` on `body` in `css/components.css` and booking-choice `scroll-margin-bottom` in `css/sections.css`, including the safe area; `404.html` and `offline.html` have no contact bar, so their shared `.edge-state` layout in `css/sections.css` removes that clearance; `js/booking.js` reads the computed margin and the `html` element's `scroll-padding-top` when correcting choice visibility. `scroll-padding-top` in `css/base.css` (`--size-header` + `--space-md`) stops focus and anchor scrolling below the sticky header.
+- **CSS:** `css/style.css` imports the layers in the order `tokens.css` → `base.css` → `layout.css` → `components.css` → `sections.css`. The light theme overrides the colour tokens in the `.theme--light` class. Below 768 px, the `--mobile-contact-bar-clearance` token from `css/tokens.css` includes the safe area and sets `padding-bottom` on `body` for pages with `.mobile-cta` (`css/components.css`) and `scroll-margin-bottom` for booking choices (`css/sections.css`). `js/booking.js` reads the computed margin and the `html` element's `scroll-padding-top` when correcting choice visibility. `scroll-padding-top` in `css/base.css` (`--size-header` + `--space-md`) stops focus and anchor scrolling below the sticky header.
 - **Build:** `vite.config.js` sets `appType: "mpa"`, `base: "/"`, and seven inputs: the six HTML pages and `service-worker.js`. Local plugins: `studio-noir-shared-header` (`build/shared-header.js`) renders the header, `studio-noir-shared-footer` (`build/shared-footer.js`) renders the footer and the "Wróć na górę" button, `studio-noir-primary-navigation` (`build/primary-navigation.js`) renders the navigation, `studio-noir-css-custom-properties` checks custom-property references, `studio-noir-social-image-urls` turns the `og:image` path into an absolute URL, and `studio-noir-precache` injects the precache list, the on-demand image list, and the cache version into the service worker.
 - **Stable-path files:** `public/` holds the manifest, favicons and PWA icons (`assets/icons/favicon/`), PWA shortcut icons (`assets/icons/shortcuts/`), PWA install-dialog screenshots (`assets/screenshots/pwa/`), `robots.txt`, `sitemap.xml`, and `_redirects`; Vite copies them into `dist/` without processing.
 
@@ -440,6 +448,7 @@ Current scope:
 ├── AGENTS.md               # shared agent instructions
 ├── CLAUDE.md               # AGENTS.md reference for Claude Code
 ├── LICENSE.md
+├── THIRD-PARTY-NOTICES.md
 ├── index.html              # home page (one-page layout)
 ├── privacy.html            # demonstration-site privacy policy
 ├── terms.html              # demonstration-site terms
@@ -449,11 +458,13 @@ Current scope:
 ├── service-worker.js       # service worker source
 ├── assets/
 │   ├── fonts/              # WOFF2 fonts
-│   └── img/
-│       ├── about/          # Studio: about.png source, about-720/1200 AVIF/WebP variants (About section)
-│       ├── hero/           # Campaign: hero.png source, hero-720/1200 AVIF/WebP variants
-│       ├── team/           # Team: team-01…03.png sources, team-01…03-480/800 AVIF/WebP variants
-│       └── work/           # Work: work-01…06.png sources, work-01…06-480/800 AVIF/WebP variants
+│   ├── icons/              # interface and social profile icons
+│   ├── img/
+│   │   ├── about/          # Studio: about.png source, about-720/1200 AVIF/WebP variants (About section)
+│   │   ├── hero/           # Campaign: hero.png source, hero-720/1200 AVIF/WebP variants
+│   │   ├── team/           # Team: team-01…03.png sources, team-01…03-480/800 AVIF/WebP variants
+│   │   └── work/           # Work: work-01…06.png sources, work-01…06-480/800 AVIF/WebP variants
+│   └── logo/               # Studio Noir logo and monogram
 ├── build/
 │   ├── primary-navigation.js # shared entries and navigation HTML transform
 │   ├── shared-header.js    # shared header and home/legal variants (HTML transform)
@@ -480,17 +491,22 @@ Current scope:
 │   └── back-to-top.js
 ├── public/
 │   ├── _redirects
+│   ├── font-licenses/      # font license texts (OFL)
 │   ├── manifest.webmanifest
 │   ├── robots.txt
 │   ├── sitemap.xml
+│   ├── theme-bootstrap.js  # theme before first paint
 │   └── assets/
 │       ├── icons/favicon/  # favicons, Apple touch icon, and PWA manifest icons
 │       ├── icons/shortcuts/ # PWA shortcut icons: SVG sources and 192×192 PNG exports
 │       └── screenshots/pwa/ # PWA install-dialog screenshots (JPEG)
 ├── docs/
 │   ├── CHANGELOG.md
+│   ├── PRE-RELEASE-CHECK.md # pre-release checklist
 │   └── archive/
-│       └── improvements/   # completed improvement reports
+│       ├── audits/         # completed audits
+│       ├── improvements/   # completed improvement reports
+│       └── plans/          # completed development plans
 ├── tests/
 │   ├── nav.spec.js         # browser regression tests for the navigation
 │   ├── mobile-contact-bar.spec.js # browser regression tests for the mobile contact bar
