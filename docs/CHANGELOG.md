@@ -32,6 +32,8 @@ When an implementation task is defined, apply this policy and state `Changelog: 
 
 ### Changed
 
+- Updated the public contact address and email provider information to reflect the move to Gmail.
+
 - Removed reserved space for the mobile contact bar from pages without it.
 - Prevented fullscreen transitions left over from a closed lightbox session from cancelling fullscreen in the next opening.
 - Clarified booking calls to action and accessible names to identify the demo and the service or stylist each card selects.
