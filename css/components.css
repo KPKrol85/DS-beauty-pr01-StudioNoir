@@ -566,14 +566,11 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-xl);
-  transform: translateY(-100%);
-  transition: transform 0.3s ease;
   visibility: hidden;
   pointer-events: none;
 }
 
 .nav__panel.is-open {
-  transform: translateY(0);
   visibility: visible;
   pointer-events: auto;
 }
@@ -902,7 +899,6 @@
      controls intact and let whole navigation links flow onto a second row. */
   .nav__panel {
     position: static;
-    transform: none;
     flex-direction: row;
     gap: var(--space-lg);
     background: transparent;

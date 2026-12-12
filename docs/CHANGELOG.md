@@ -32,6 +32,7 @@ When an implementation task is defined, apply this policy and state `Changelog: 
 
 ### Changed
 
+- Kept the first navigation link and its focus indicator immediately visible when the mobile menu opens.
 - Improved header booking link text contrast across interactive states in the light theme.
 - Made keyboard focus indicators appear immediately during Tab and Shift+Tab navigation.
 - Updated the official KP_Code Digital Studio contact address and identified LH.pl as the email provider in the privacy policy.
