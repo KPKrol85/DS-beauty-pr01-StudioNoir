@@ -903,7 +903,8 @@
   .location__link,
   .cta__action,
   .footer__link,
-  .footer__map {
+  .footer__map,
+  body:has(.mobile-cta) .footer__social-link {
     scroll-margin-bottom: var(--mobile-contact-bar-clearance);
   }
 }

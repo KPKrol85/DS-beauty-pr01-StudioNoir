@@ -155,6 +155,49 @@ for (const { height, colorScheme, fits, reducedMotion = "reduce" } of [
   });
 }
 
+for (const colorScheme of ["light", "dark"]) {
+  test(`390x844 ${colorScheme}: Tab keeps footer social links and their outlines above the contact bar`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ colorScheme });
+    await page.goto("/");
+    await expect(page.locator("html")).toHaveClass(`theme--${colorScheme}`);
+    await expect(getBar(page).bar).toBeVisible();
+
+    const links = page.locator(".footer__social-link");
+    await expect(links).toHaveCount(4);
+    // Start from the last contact link with the social row peeking under the bar.
+    await page.locator(".footer__channels a").last().focus();
+    await links.first().evaluate((element) => {
+      const barTop = document.querySelector(".mobile-cta").getBoundingClientRect().top;
+      window.scrollBy({ top: element.getBoundingClientRect().bottom - barTop - 2, behavior: "instant" });
+    });
+
+    for (const link of await links.all()) {
+      await page.keyboard.press("Tab");
+      await expect(link).toBeFocused();
+
+      const geometry = await link.evaluate((element) => {
+        const { top, right, bottom, left } = element.getBoundingClientRect();
+        const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(element);
+        const width = parseFloat(outlineWidth);
+        const ring = width + parseFloat(outlineOffset);
+        const focusVisible = element.matches(":focus-visible") && outlineStyle === "solid" && width > 0;
+        const headerBottom = document.querySelector("[data-header]").getBoundingClientRect().bottom;
+        const barTop = document.querySelector(".mobile-cta").getBoundingClientRect().top;
+        const viewportWidth = document.documentElement.clientWidth;
+        return { top, right, bottom, left, ring, focusVisible, headerBottom, barTop, viewportWidth };
+      });
+      const label = JSON.stringify(geometry);
+      expect(geometry.focusVisible, label).toBe(true);
+      expect(geometry.ring, label).toBe(FOCUS_RING);
+      expect(geometry.top - geometry.ring, label).toBeGreaterThanOrEqual(geometry.headerBottom);
+      expect(geometry.right + geometry.ring, label).toBeLessThanOrEqual(geometry.viewportWidth);
+      expect(geometry.bottom + geometry.ring, label).toBeLessThanOrEqual(geometry.barTop);
+      expect(geometry.left - geometry.ring, label).toBeGreaterThanOrEqual(0);
+    }
+  });
+}
+
 test("pages without the contact bar have no mobile bottom clearance", async ({ page }) => {
   await page.setViewportSize(MOBILE);
 
@@ -164,6 +207,9 @@ test("pages without the contact bar have no mobile bottom clearance", async ({ p
     expect(response?.ok(), route).toBe(true);
     await expect(page.locator(".mobile-cta"), route).toHaveCount(0);
     await expect(page.locator("body"), route).toHaveCSS("padding-bottom", "0px");
+    if (LEGAL_ROUTES.includes(route)) {
+      await expect(page.locator(".footer__social-link").first(), route).toHaveCSS("scroll-margin-bottom", "0px");
+    }
   }
 });
 
@@ -237,6 +283,7 @@ test.describe("two-action contact bar", () => {
       await expect(bar).toHaveCSS("display", "none");
       await expect(bar).toBeHidden();
       await expect(landmark).toHaveCount(0);
+      await expect(page.locator(".footer__social-link").first()).toHaveCSS("scroll-margin-bottom", "0px");
     });
   }
 
