@@ -105,6 +105,56 @@ for (const viewport of VIEWPORTS) {
   });
 }
 
+const expectGalleryFocusInView = async (control, fits) => {
+  await expect(control).toBeFocused();
+  await expect.poll(() => control.evaluate((element, ring) => {
+    const headerBottom = document.querySelector("[data-header]").getBoundingClientRect().bottom;
+    const barTop = document.querySelector(".mobile-cta").getBoundingClientRect().top;
+    const withinBand = ({ top, bottom }) => top >= headerBottom && bottom <= barTop;
+    const { top, bottom, height } = element.getBoundingClientRect();
+    const detailsVisible = [".gallery__details", ".gallery__caption", ".gallery__preview-icon"].every(
+      (selector) => withinBand(element.querySelector(selector).getBoundingClientRect())
+    );
+    return {
+      focusVisible: element.matches(":focus-visible"),
+      fits: height + 2 * ring <= barTop - headerBottom,
+      ringVisible: withinBand({ top: top - ring, bottom: bottom + ring }),
+      detailsVisible,
+    };
+  }, FOCUS_RING)).toEqual({ focusVisible: true, fits, ringVisible: fits, detailsVisible: true });
+};
+
+for (const { height, colorScheme, fits, reducedMotion = "reduce" } of [
+  { height: 375, colorScheme: "light", fits: false },
+  { height: 375, colorScheme: "dark", fits: false },
+  { height: 375, colorScheme: "dark", fits: false, reducedMotion: "no-preference" },
+  { height: 430, colorScheme: "light", fits: true },
+]) {
+  const expected = fits ? "the full gallery focus ring" : "oversized gallery details";
+  const motion = reducedMotion === "reduce" ? "reduced motion" : "default motion";
+  test(`667x${height} ${colorScheme}, ${motion}: Tab keeps ${expected} between the header and contact bar`, async ({ page }) => {
+    await page.setViewportSize({ width: 667, height });
+    await page.emulateMedia({ colorScheme, reducedMotion });
+    await page.goto("/");
+    await expect(page.locator("html")).toHaveClass(`theme--${colorScheme}`);
+
+    const items = page.locator(".gallery__item");
+    const copper = page.getByRole("button", { name: /Miedziany refleks/ });
+    await page.locator(".stylist-card__action").last().focus();
+    for (const item of (await items.all()).slice(0, 4)) {
+      await page.keyboard.press("Tab");
+      await expect(item).toBeFocused();
+    }
+    await expect(page.locator("#gallery [data-reveal]")).toHaveCSS("opacity", "1");
+    await expectGalleryFocusInView(copper, fits);
+
+    await page.keyboard.press("Tab");
+    await expect(items.nth(4)).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expectGalleryFocusInView(copper, fits);
+  });
+}
+
 test("pages without the contact bar have no mobile bottom clearance", async ({ page }) => {
   await page.setViewportSize(MOBILE);
 
