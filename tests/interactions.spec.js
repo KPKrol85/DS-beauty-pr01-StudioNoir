@@ -1071,7 +1071,8 @@ test.describe("lightbox viewport reachability", () => {
         const lightbox = getLightbox(page);
         const body = page.locator("body");
         const contactBar = page.locator(".mobile-cta");
-        const hasContactBar = viewport.width < 768;
+        const hasContactBar = viewport.width < 768 &&
+          (viewport.height >= viewport.width || viewport.height > 400);
         const overflow = await body.evaluate((element) => element.style.overflow);
         await expect(lightbox.thumbnails).toHaveCount(6);
         await loadGalleryImages(lightbox);
@@ -1080,6 +1081,7 @@ test.describe("lightbox viewport reachability", () => {
         await expect(lightbox.root).toHaveAttribute("aria-hidden", "false");
         await expect(lightbox.close).toBeFocused();
         await expect(body).toHaveCSS("overflow", "hidden");
+        await expect(contactBar).toHaveCSS("display", hasContactBar ? "grid" : "none");
         if (hasContactBar) await expect(contactBar).toHaveCSS("visibility", "hidden");
         await expect(page.getByRole("navigation", { name: "Szybki kontakt" })).toHaveCount(0);
         // The viewer keeps the darkroom palette in both themes.
@@ -1139,6 +1141,7 @@ test.describe("lightbox viewport reachability", () => {
           await expect(lightbox.image).not.toHaveAttribute("src");
           await expect(lightbox.thumbnails.nth(index)).toBeFocused();
           expect(await body.evaluate((element) => element.style.overflow)).toBe(overflow);
+          await expect(contactBar).toHaveCSS("display", hasContactBar ? "grid" : "none");
           if (hasContactBar) await expect(contactBar).toHaveCSS("visibility", "visible");
         };
         await page.keyboard.press("Escape");

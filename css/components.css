@@ -831,6 +831,16 @@
   }
 }
 
+@media (max-width: 767px) and (orientation: landscape) and (max-height: 400px) {
+  body:has(.mobile-cta) {
+    --mobile-contact-bar-clearance: 0px;
+  }
+
+  .mobile-cta {
+    display: none;
+  }
+}
+
 /* Below 414px the mark alone sits beside the mini CTA and nav toggle; the
    header keeps its height through --size-header. A compact symbol keeps the
    wordmark on one line at 360px; narrower screens drop the symbol. */
@@ -1291,11 +1301,13 @@ body:has(.lightbox.is-open) .back-to-top {
   --back-to-top-wash: var(--color-state-active);
 }
 
-/* Below 768px the home page's fixed contact bar holds the bottom edge, so the
-   control rises above it; pages without the bar keep the corner offset. */
+/* Use the corner offset when the contact bar reserves no space. */
 @media (max-width: 767px) {
   body:has(.mobile-cta) .back-to-top {
-    bottom: calc(var(--mobile-contact-bar-clearance) + var(--space-xs));
+    bottom: max(
+      var(--back-to-top-offset) + env(safe-area-inset-bottom, 0px),
+      var(--mobile-contact-bar-clearance) + var(--space-xs)
+    );
   }
 }
 

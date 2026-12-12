@@ -577,9 +577,7 @@
   background-color: var(--color-surface-interactive);
 }
 
-/* Below 768px the fixed quick-contact bar covers the viewport bottom: a choice
-   or the demo action scrolled into view keeps clear of the space the page
-   reserves for that bar (the body padding in css/components.css). */
+/* Keep booking controls clear of the space reserved for the mobile contact bar. */
 @media (max-width: 767px) {
   .booking__options .choice,
   .booking__action,

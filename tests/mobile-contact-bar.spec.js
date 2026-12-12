@@ -1,8 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-// Below 768px the quick-contact bar is fixed to the viewport bottom
-// (css/components.css). A control reached with Tab from above is scrolled to the
-// bottom edge, so it needs scroll-margin-bottom to stay clear of the bar.
+// When the quick-contact bar is visible, scroll margin keeps controls reached
+// with Tab from above clear of the fixed bar.
 const VIEWPORTS = [
   { width: 375, height: 812 },
   { width: 320, height: 400 },
@@ -14,8 +13,10 @@ const FOCUS_RING = 5;
 // The bar holds two actions; Instagram remains only in the page footers.
 const MOBILE = { width: 375, height: 812 };
 const BAR_VIEWPORTS = [
+  { width: 320, height: 400 },
   { width: 320, height: 568 },
   { width: 375, height: 812 },
+  { width: 667, height: 401 },
   { width: 767, height: 1024 },
 ];
 const HIDDEN_VIEWPORTS = [
@@ -125,9 +126,9 @@ const expectGalleryFocusInView = async (control, fits) => {
 };
 
 for (const { height, colorScheme, fits, reducedMotion = "reduce" } of [
-  { height: 375, colorScheme: "light", fits: false },
-  { height: 375, colorScheme: "dark", fits: false },
-  { height: 375, colorScheme: "dark", fits: false, reducedMotion: "no-preference" },
+  { height: 401, colorScheme: "light", fits: false },
+  { height: 401, colorScheme: "dark", fits: false },
+  { height: 401, colorScheme: "dark", fits: false, reducedMotion: "no-preference" },
   { height: 430, colorScheme: "light", fits: true },
 ]) {
   const expected = fits ? "the full gallery focus ring" : "oversized gallery details";
@@ -214,6 +215,62 @@ test("pages without the contact bar have no mobile bottom clearance", async ({ p
 });
 
 test.describe("two-action contact bar", () => {
+  for (const colorScheme of ["light", "dark"]) {
+    test(`667x400 ${colorScheme}: short landscape releases the contact bar space and tab stops`, async ({ page }) => {
+      await page.setViewportSize({ width: 667, height: 400 });
+      await page.emulateMedia({ colorScheme });
+      await page.goto("/");
+      await expect(page.locator("html")).toHaveClass(`theme--${colorScheme}`);
+
+      const { bar, landmark, links } = getBar(page);
+      const body = page.locator("body");
+      const backToTop = page.locator("[data-back-to-top]");
+      const scrollTargets = page.locator([
+        ".hero__actions .button", ".service-list__action", ".stylist-card__action", ".pricing__contact .button",
+        ".gallery__item", ".booking__options .choice", ".booking__action", ".booking__fallback-actions .button",
+        ".location__link", ".cta__action", ".footer__link", ".footer__map", ".footer__social-link",
+      ].join(", "));
+      const scrollMargins = () => scrollTargets.evaluateAll((elements) =>
+        [...new Set(elements.map((element) => getComputedStyle(element).scrollMarginBottom))]
+      );
+
+      await expect(bar).toHaveCSS("display", "none");
+      await expect(landmark).toHaveCount(0);
+      await expect(body).toHaveCSS("padding-bottom", "0px");
+      await expect.poll(scrollMargins).toEqual(["0px"]);
+      // The emulated viewport has zero right and bottom safe-area insets.
+      const corner = await backToTop.evaluate((element) => getComputedStyle(element).right);
+      await expect(backToTop).toHaveCSS("bottom", corner);
+      await expect(links).toHaveCount(2);
+      for (const link of await links.all()) {
+        expect(await link.boundingBox()).toBeNull();
+        await link.focus();
+        await expect(link).not.toBeFocused();
+      }
+
+      const booking = page.locator("#final-cta .cta__action");
+      await booking.focus();
+      await page.keyboard.press("Tab");
+      await expect(page.locator(".footer__link").first()).toBeFocused();
+      await page.keyboard.press("Shift+Tab");
+      await expect(booking).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(/\/#booking$/);
+      await expect(page.locator("#booking")).toBeInViewport();
+      const telephone = page.locator(`#location a[href="${PHONE_HREF}"]`);
+      await telephone.click({ trial: true });
+
+      await page.setViewportSize({ width: 667, height: 401 });
+      await expect(bar).toBeVisible();
+      await expect(landmark.getByRole("link")).toHaveCount(2);
+      const clearance = await body.evaluate((element) => getComputedStyle(element).paddingBottom);
+      expect(parseFloat(clearance)).toBeGreaterThan(0);
+      await expect.poll(scrollMargins).toEqual([clearance]);
+      const bottom = await backToTop.evaluate((element) => parseFloat(getComputedStyle(element).bottom));
+      expect(bottom).toBeGreaterThan((await bar.boundingBox()).height);
+    });
+  }
+
   for (const viewport of BAR_VIEWPORTS) {
     test(`${viewport.width}x${viewport.height}: booking demo and telephone fit one row without overflow`, async ({ page }) => {
       await page.setViewportSize(viewport);

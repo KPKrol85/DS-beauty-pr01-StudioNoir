@@ -444,13 +444,15 @@ test.describe("mobile menu viewport reachability", () => {
         const theme = controls.last();
         const booking = nav.panel.getByRole("link", { name: "Demo rezerwacji", exact: true });
         const contactBar = page.locator(".mobile-cta");
-        const hasContactBar = route === "/" && viewport.width < 768;
+        const hasContactBar = route === "/" && viewport.width < 768 &&
+          (viewport.height >= viewport.width || viewport.height > 400);
 
         await nav.toggle.click();
         await expectMobileMenuOpen(nav);
         await expect(controls).toHaveCount(9);
         await expect(first).toBeFocused();
         expect((await menuControlReachability(first))[0].reachable).toBe(true);
+        if (route === "/") await expect(contactBar).toHaveCSS("display", hasContactBar ? "grid" : "none");
         if (hasContactBar) await expect(contactBar).toHaveCSS("visibility", "hidden");
 
         const geometry = await nav.panel.evaluate((panel) => ({
@@ -504,6 +506,7 @@ test.describe("mobile menu viewport reachability", () => {
         await nav.toggle.click();
         await expectMobileMenuClosed(nav);
         await expect(nav.toggle).toBeFocused();
+        if (route === "/") await expect(contactBar).toHaveCSS("display", hasContactBar ? "grid" : "none");
         if (hasContactBar) await expect(contactBar).toHaveCSS("visibility", "visible");
 
         // Reopen from the scrolled end. Native focus must reveal the first link.
