@@ -32,6 +32,7 @@ When an implementation task is defined, apply this policy and state `Changelog: 
 
 ### Changed
 
+- Updated the official KP_Code Digital Studio contact address and identified LH.pl as the email provider in the privacy policy.
 - Hid the mobile contact bar and removed its clearance in landscape viewports up to 400 pixels high.
 - Prevented the mobile contact bar from clipping focused footer social links and their outlines.
 - Kept captions and preview icons of keyboard-focused gallery cards clear of the mobile contact bar on short viewports.

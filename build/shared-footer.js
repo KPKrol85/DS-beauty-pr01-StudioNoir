@@ -101,7 +101,7 @@ function renderFooter(page) {
                 </div>
                 <div class="footer__channel">
                   <dt>E-mail</dt>
-                  <dd><a class="footer__link" href="mailto:kpkrol85@gmail.com">kpkrol85@gmail.com</a></dd>
+                  <dd><a class="footer__link" href="mailto:studio@kpcode.pl">studio@kpcode.pl</a></dd>
                 </div>
               </dl>
               <p class="footer__attribution">
