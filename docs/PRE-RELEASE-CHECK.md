@@ -30,8 +30,6 @@
 - [x] Nie występują istotne błędy układu, niepożądane przewijanie poziome ani regresje wizualne.
 - [x] W konsoli przeglądarki nie występują krytyczne błędy JavaScript.
 
-Weryfikacja objęła testy automatyczne w Chromium oraz kontrolę ręczną w Chrome. Poza zakresem wykonanych kontroli pozostały Firefox, Safari i urządzenia fizyczne.
-
 ## 3. Dostępność i wydajność
 
 - [ ] Nawigacja klawiaturą i widoczne wskaźniki fokusu działają prawidłowo.
@@ -120,6 +118,8 @@ Weryfikacja objęła testy automatyczne w Chromium oraz kontrolę ręczną w Chr
 **Data wydania:** DO USTALENIA
 
 **Uwagi / wyjątki:** Weryfikacja w toku.
+
+- Weryfikacja objęła testy automatyczne w Chromium oraz kontrolę ręczną w Chrome. Poza zakresem wykonanych kontroli pozostały Firefox, Safari i urządzenia fizyczne.
 
 ---
 
