@@ -28,6 +28,10 @@ html {
   scroll-padding-top: calc(var(--size-header) + var(--space-md));
 }
 
+html.is-tabbing {
+  scroll-behavior: auto;
+}
+
 body {
   margin: 0;
   min-height: 100vh;
@@ -111,7 +115,6 @@ p {
   color: var(--color-ink-900);
   border-radius: var(--radius-pill);
   transform: translateY(-200%);
-  transition: transform 0.2s ease;
   z-index: 999;
 }
 

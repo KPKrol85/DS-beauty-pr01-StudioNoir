@@ -16,6 +16,15 @@ const init = () => {
   initBooking();
   initTheme();
   initBackToTop();
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Tab" || event.defaultPrevented) return;
+
+    // Let native Tab scrolling finish before restoring smooth fragment scrolling.
+    const root = document.documentElement;
+    root.classList.add("is-tabbing");
+    window.requestAnimationFrame(() => root.classList.remove("is-tabbing"));
+  });
 };
 
 if (document.readyState === "loading") {

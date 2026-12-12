@@ -1296,6 +1296,12 @@
   transform: translateY(0);
 }
 
+.reveal:focus-within {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+
 /* Printed content must not depend on scroll position or reveal state. */
 @media print {
   .reveal,
