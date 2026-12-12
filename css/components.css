@@ -645,6 +645,10 @@
   transition: background-color 0.2s ease;
 }
 
+.theme--light .header__booking {
+  color: var(--color-accent-500);
+}
+
 .header__booking:focus-visible {
   background-color: var(--color-state-hover);
 }
