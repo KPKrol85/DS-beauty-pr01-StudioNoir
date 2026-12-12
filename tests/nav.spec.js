@@ -361,26 +361,20 @@ test.describe("primary navigation state contract", () => {
   });
 
   test("narrowing returns focus to the toggle when the browser clears it before the breakpoint event", async ({ page }) => {
-    // Chromium can blur a link in the newly hidden panel before it dispatches
-    // the media query change event, the order behind intermittent CI failures.
-    // Blurring at the start of the navigation listener reproduces it reliably.
-    await page.addInitScript(() => {
-      const addEventListener = MediaQueryList.prototype.addEventListener;
-      MediaQueryList.prototype.addEventListener = function (type, listener, options) {
-        const handle = type === "change" && this.media === "(min-width: 900px)"
-          ? (event) => {
-            if (!event.matches) document.activeElement.blur();
-            listener(event);
-          }
-          : listener;
-        return addEventListener.call(this, type, handle, options);
-      };
-    });
     await page.setViewportSize(BREAKPOINT);
     await page.goto("/");
     const nav = getNav(page);
 
-    await nav.landmark.getByRole("link", { name: "O nas" }).focus();
+    const link = nav.landmark.getByRole("link", { name: "O nas" });
+    await link.focus();
+    await expect(link).toBeFocused();
+
+    // The resize event precedes the media query change. Target the desktop
+    // link so an earlier browser blur cannot undo focus already on the toggle.
+    await link.evaluate((element) => {
+      window.addEventListener("resize", () => element.blur(), { once: true });
+    });
+
     await page.setViewportSize({ ...BREAKPOINT, width: 899 });
     await expectMobileMenuClosed(nav);
     await expect(nav.toggle).toBeFocused();
