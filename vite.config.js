@@ -17,6 +17,30 @@ function rootPages() {
     .map((entry) => entry.name);
 }
 
+function inlineThemeBootstrap() {
+  const name = "studio-noir-theme-bootstrap";
+  const pages = rootPages();
+  const marker = "<!-- studio-noir:theme-bootstrap -->";
+  const source = resolve(root, "js/theme-bootstrap.js");
+
+  return {
+    name,
+    transformIndexHtml: {
+      order: "pre",
+      handler(html, { filename }) {
+        const page = relative(root, filename);
+        if (!pages.includes(page)) return html;
+        if (html.split(marker).length !== 2) {
+          throw new Error(`[${name}] ${page}: expected exactly one ${marker}.`);
+        }
+
+        const script = readFileSync(source, "utf8").trimEnd();
+        return html.replace(marker, () => `<script>\n${script}\n    </script>`);
+      },
+    },
+  };
+}
+
 function publicAssets(directory, prefix = "") {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const name = `${prefix}${entry.name}`;
@@ -159,9 +183,9 @@ function cssCustomPropertyGuard() {
 export default defineConfig({
   base: "/",
   appType: "mpa",
-  // All three HTML transforms run as "pre" hooks in this order: the shared
-  // renderers emit the navigation insertion points that primaryNavigation() fills.
+  // The shared renderers emit the navigation insertion points before primaryNavigation() runs.
   plugins: [
+    inlineThemeBootstrap(),
     sharedHeader(root),
     sharedFooter(root),
     primaryNavigation(root),

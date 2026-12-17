@@ -47,7 +47,7 @@ export const initTheme = () => {
     storeTheme(theme);
   };
 
-  // public/theme-bootstrap.js has already resolved the first-paint theme on <html>;
+  // The inlined bootstrap has already resolved the first-paint theme on <html>;
   // resolving again only covers a page loaded without it.
   const firstPaintTheme = THEMES.find((theme) => root.classList.contains(`theme--${theme}`));
   setTheme(firstPaintTheme ?? readStoredTheme() ?? getSystemTheme());

@@ -1,4 +1,4 @@
-// Loaded as a classic, synchronous script in <head>, so the stored or
+// Inlined as a classic, synchronous script in <head>, so the stored or
 // system theme is on <html> before the first paint. js/theme.js reads it from
 // there and keeps switching and persistence. Without JavaScript the page stays dark.
 (() => {

@@ -32,6 +32,7 @@ When an implementation task is defined, apply this policy and state `Changelog: 
 
 ### Changed
 
+- Inlined the first-paint theme bootstrap on all pages to eliminate its render-blocking network request.
 - Avoided forced layout during header initialization by measuring scroll position and section geometry after the browser's first layout.
 - Hid booking demo controls until initialization while preserving the fallback message and contact links.
 - Kept gallery images and captions accessible without JavaScript and exposed preview controls only when the lightbox was available.

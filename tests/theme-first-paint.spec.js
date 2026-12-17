@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-// public/theme-bootstrap.js puts the stored or system theme on <html> from <head>;
+// The inlined js/theme-bootstrap.js sets the stored or system theme on <html>;
 // js/theme.js, run by the deferred /js/main.js module, then owns switching and
 // persistence. Holding the /js/main.js request lets each test read the parsed and
 // rendered page before application initialization, then release it and check the
