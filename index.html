@@ -502,13 +502,13 @@
           <div class="section__header">
             <p class="eyebrow">Rezerwacja</p>
             <h2 class="section__title">Dwa wybory, jedno spokojne podsumowanie.</h2>
-            <p class="booking__intro">
+            <p class="booking__intro" data-booking-interactive hidden>
               Wybierz usługę i&nbsp;stylistę, a&nbsp;podsumowanie uzupełni się na bieżąco. To demonstracja strony
               portfolio: wybór nie jest nigdzie wysyłany ani zapisywany.
             </p>
           </div>
           <div class="booking" data-booking>
-            <div class="booking__choices">
+            <div class="booking__choices" data-booking-interactive hidden>
               <div class="booking__group" role="group" aria-labelledby="booking-service-title" data-booking-step="1">
                 <h3 class="booking__group-title" id="booking-service-title">
                   <span class="booking__index" aria-hidden="true">01</span>
@@ -535,7 +535,7 @@
               </div>
             </div>
             <div class="booking__side">
-              <div class="booking__demo" role="group" aria-labelledby="booking-demo-title">
+              <div class="booking__demo" role="group" aria-labelledby="booking-demo-title" data-booking-interactive hidden>
                 <p class="booking__demo-label">Wersja demonstracyjna</p>
                 <h3 class="booking__demo-title" id="booking-demo-title">Podsumowanie wyboru</h3>
                 <div class="booking__summary" aria-live="polite">

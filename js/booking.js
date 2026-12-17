@@ -151,4 +151,7 @@ export const initBooking = () => {
   });
 
   updateSummary();
+  document.querySelectorAll("[data-booking-interactive]").forEach((element) => {
+    element.hidden = false;
+  });
 };

@@ -633,6 +633,10 @@ button.gallery__item .gallery__preview {
   color: var(--color-gold-300);
 }
 
+[data-booking-interactive][hidden] {
+  display: none;
+}
+
 /* Demo-status notes beneath the closing section titles. */
 .testimonials__note,
 .location__note {
@@ -1451,7 +1455,7 @@ button.gallery__item .gallery__preview {
     grid-column: 9 / -1;
   }
 
-  .booking {
+  .booking:has(.booking__choices:not([hidden])) {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
     column-gap: var(--space-3xl);
   }

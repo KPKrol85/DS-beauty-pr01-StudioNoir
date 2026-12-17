@@ -63,6 +63,36 @@ const expectBooking = async (booking, state, { service = null, stylist = null } 
   await expect(booking.action).toHaveAccessibleDescription(state.hint);
 };
 
+test.describe("booking demo without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  for (const viewport of [DESKTOP, { width: 375, height: 812 }]) {
+    test(`${viewport.width}px: card links reach the fallback and contact links are keyboard accessible`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      const section = page.locator("main #booking");
+      for (const name of ["Wybierz usługę: Koloryzacja", "Wybierz stylistę: Leon Zawadzki"]) {
+        await page.goto("/");
+        await page.getByRole("link", { name, exact: true }).click();
+        await expect(page).toHaveURL(/\/#booking$/);
+        await expect(section).toBeInViewport();
+        await expect(section.getByRole("button")).toHaveCount(0);
+        await expect(section.getByRole("group")).toHaveCount(0);
+      }
+
+      const message = section.locator(".booking__noscript");
+      await expect(message).toBeVisible();
+      await expect(message).toContainText("Interaktywny pokaz wyboru wymaga JavaScript.");
+      const links = section.getByRole("link");
+      await expect(links).toHaveCount(4);
+      for (const [index, href] of ["tel:+48533537091", "mailto:studio@kpcode.pl", "tel:+48533537091", "mailto:studio@kpcode.pl"].entries()) {
+        await expect(links.nth(index)).toHaveAttribute("href", href);
+        await page.keyboard.press("Tab");
+        await expect(links.nth(index)).toBeFocused();
+      }
+    });
+  }
+});
+
 test.describe("booking demo", () => {
   test("keeps both hero actions on one row at the wide installation screenshot size", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -80,11 +110,30 @@ test.describe("booking demo", () => {
   });
 
   test("starts unselected with a focusable, described, unavailable action", async ({ page }) => {
-    await page.goto("/");
-    const booking = getBooking(page);
+    let releaseMain;
+    const mainReleased = new Promise((resolve) => (releaseMain = resolve));
+    await page.route("**/js/main.js", async (route) => {
+      await mainReleased;
+      await route.continue();
+    });
 
-    await expect(booking.services).toHaveCount(5);
-    await expect(booking.stylists).toHaveCount(3);
+    await page.goto("/", { waitUntil: "commit" });
+    const booking = getBooking(page);
+    const root = page.locator("[data-booking]");
+
+    try {
+      await expect(booking.services).toHaveCount(5);
+      await expect(booking.stylists).toHaveCount(3);
+      await expect(booking.action).toHaveCount(1);
+      await expect(root.getByRole("button")).toHaveCount(0);
+      await expect(root.locator(".booking__summary")).toBeHidden();
+    } finally {
+      releaseMain();
+    }
+
+    await page.waitForLoadState("load");
+    await expect(root.getByRole("button")).toHaveCount(9);
+    await expect(root.locator(".booking__summary")).toHaveAttribute("aria-live", "polite");
     await expectBooking(booking, BOOKING_STATES.empty);
     await expect(booking.action).toHaveAttribute("aria-describedby", "booking-requirement");
 
