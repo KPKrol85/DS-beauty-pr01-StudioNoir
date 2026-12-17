@@ -14,7 +14,7 @@ const updateActiveLink = (linksById, nextId) => {
   });
 };
 
-const initSectionSpy = (header) => {
+const initSectionSpy = (header, initialScrollY) => {
   const navLinks = Array.from(document.querySelectorAll('.nav__link[href^="#"]'));
   if (!navLinks.length) return;
 
@@ -31,12 +31,11 @@ const initSectionSpy = (header) => {
   if (!pageSections.length) return;
 
   let activeSectionId = null;
-  const updateFromViewport = () => {
-    const headerOffset = header.offsetHeight + 24;
-    const probeLine = window.scrollY + headerOffset;
+  const updateFromPosition = (scrollY, headerHeight) => {
+    const probeLine = scrollY + headerHeight + 24;
     // A short final section may never reach the reading line before scrolling ends.
-    const atPageEnd = window.scrollY > 0 &&
-      Math.ceil(window.scrollY + window.innerHeight) >= document.documentElement.scrollHeight;
+    const atPageEnd = scrollY > 0 &&
+      Math.ceil(scrollY + window.innerHeight) >= document.documentElement.scrollHeight;
 
     const current = atPageEnd ? pageSections[pageSections.length - 1] : pageSections.find((section, index) => {
       const next = pageSections[index + 1];
@@ -51,13 +50,14 @@ const initSectionSpy = (header) => {
     }
   };
 
-  updateActiveLink(linksById, activeSectionId);
+  const updateFromViewport = () => updateFromPosition(window.scrollY, header.offsetHeight);
+  const initialHeaderHeight = header.offsetHeight;
 
   // Observer thresholds need not fire when the reading line crosses a section boundary.
   // Both paths use the same boundaries, including sections without a navigation link.
   window.addEventListener('scroll', updateFromViewport, { passive: true });
   window.addEventListener('resize', updateFromViewport);
-  updateFromViewport();
+  updateFromPosition(initialScrollY, initialHeaderHeight);
 
   if (!('IntersectionObserver' in window)) return;
 
@@ -65,7 +65,7 @@ const initSectionSpy = (header) => {
     updateFromViewport,
     {
       root: null,
-      rootMargin: `-${header.offsetHeight + 20}px 0px -52% 0px`,
+      rootMargin: `-${initialHeaderHeight + 20}px 0px -52% 0px`,
       threshold: [0.2, 0.4, 0.6, 0.8]
     }
   );
@@ -111,17 +111,28 @@ export const initHeader = () => {
   const header = document.querySelector('[data-header]');
   if (!header) return;
 
-  const update = () => {
-    if (window.scrollY > 20) {
-      header.classList.add('header--scrolled');
-    } else {
-      header.classList.remove('header--scrolled');
-    }
+  const setScrolled = (scrollY) => {
+    header.classList.toggle('header--scrolled', scrollY > 20);
   };
 
-  update();
-  window.addEventListener('scroll', update, { passive: true });
+  const initViewport = () => {
+    const scrollY = window.scrollY;
+    window.addEventListener('scroll', () => setScrolled(window.scrollY), { passive: true });
 
-  initSectionSpy(header);
-  initHeaderMiniCta();
+    initSectionSpy(header, scrollY);
+    setScrolled(scrollY);
+    initHeaderMiniCta();
+  };
+
+  if (!('ResizeObserver' in window)) {
+    initViewport();
+    return;
+  }
+
+  // Measure after the browser lays out the initialized page, before it paints.
+  const observer = new ResizeObserver(() => {
+    observer.disconnect();
+    initViewport();
+  });
+  observer.observe(header);
 };

@@ -32,6 +32,7 @@ When an implementation task is defined, apply this policy and state `Changelog: 
 
 ### Changed
 
+- Avoided forced layout during header initialization by measuring scroll position and section geometry after the browser's first layout.
 - Hid booking demo controls until initialization while preserving the fallback message and contact links.
 - Kept gallery images and captions accessible without JavaScript and exposed preview controls only when the lightbox was available.
 - Kept header navigation available at all viewport widths and hid inactive menu and theme controls when JavaScript was unavailable.
