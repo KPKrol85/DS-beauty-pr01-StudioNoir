@@ -55,4 +55,5 @@ export const initTheme = () => {
   toggle.addEventListener("click", () => {
     setTheme(root.classList.contains("theme--light") ? "dark" : "light");
   });
+  toggle.hidden = false;
 };

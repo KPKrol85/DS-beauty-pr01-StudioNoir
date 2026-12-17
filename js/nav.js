@@ -116,4 +116,5 @@ export const initNav = () => {
   });
 
   render();
+  toggle.hidden = false;
 };

@@ -121,6 +121,7 @@ for (const path of PAGES) {
         await expect(toggle).toHaveCount(1);
         // The static markup label, untouched until js/theme.js runs.
         await expect(toggle).toHaveAttribute("aria-label", INITIAL_LABEL);
+        await expect(toggle).toBeHidden();
 
         const early = await readThemeState(page);
         expectTheme(early, expected);
@@ -179,7 +180,7 @@ test.describe("without JavaScript", () => {
       await expect(root).toHaveCSS("color-scheme", "dark");
       await expect(page.locator("body")).toHaveCSS("background-color", THEMES.dark.background);
       await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", THEMES.dark.themeColor);
-      await expect(page.locator("[data-theme-toggle]")).toHaveAttribute("aria-label", INITIAL_LABEL);
+      await expect(page.locator("[data-theme-toggle]")).toBeHidden();
     });
   }
 });

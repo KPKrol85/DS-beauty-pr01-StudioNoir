@@ -21,7 +21,9 @@ test.describe("primary navigation without browser JavaScript", () => {
       expect(html).not.toContain("studio-noir:primary-navigation");
       expect(html).not.toContain("studio-noir:footer-navigation");
 
-      const links = page.getByRole("navigation", { name: "Główna" }).getByRole("list").getByRole("link");
+      const nav = page.getByRole("navigation", { name: "Główna" });
+      await expect(nav.getByRole("button")).toHaveCount(0);
+      const links = nav.getByRole("list").getByRole("link");
       await expect(links).toHaveText(NAV_LINKS);
       await expect(page.locator(".nav__list > li > .nav__link")).toHaveCount(7);
 
@@ -56,6 +58,35 @@ test.describe("primary navigation without browser JavaScript", () => {
         await expect(page).toHaveURL(new URL(`${prefix || route}#${section}`, response.url()).href);
         await expect(page.locator(`main section[id="${section}"]`)).toBeInViewport();
       }
+    });
+  }
+});
+
+test.describe("mobile header without browser JavaScript", () => {
+  test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 400 } });
+
+  for (const route of ["/", "/privacy.html"]) {
+    test(`${route}: header links are reachable in keyboard order`, async ({ page }) => {
+      await page.goto(route);
+      const header = page.getByRole("banner");
+      const nav = header.getByRole("navigation", { name: "Główna" });
+      const links = nav.getByRole("list").getByRole("link");
+      const booking = nav.getByRole("link", { name: "Demo rezerwacji", exact: true });
+
+      await expect(header.getByRole("button")).toHaveCount(0);
+      await expect(links).toHaveText(NAV_LINKS);
+      await header.getByRole("link", { name: "Studio Noir" }).focus();
+      for (const link of await links.all()) {
+        await page.keyboard.press("Tab");
+        await expect(link).toBeFocused();
+        await expect(link).toBeInViewport({ ratio: 1 });
+      }
+
+      await page.keyboard.press("Tab");
+      await expect(booking).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(route === "/" ? /\/#booking$/ : /\/index\.html#booking$/);
+      await expect(page.locator("main #booking")).toBeInViewport();
     });
   }
 });

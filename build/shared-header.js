@@ -61,6 +61,7 @@ function renderHeader(page) {
               class="nav__toggle"
               type="button"
               data-nav-toggle
+              hidden
               aria-expanded="false"
               aria-controls="primary-menu"
               aria-label="Otwórz menu">
@@ -74,7 +75,7 @@ function renderHeader(page) {
               </ul>
               <div class="nav__cta">
                 <a class="button header__booking" href="${prefix}#booking">Demo rezerwacji</a>
-                <button class="theme-toggle" data-theme-toggle type="button" aria-label="Przełącz motyw kolorystyczny"></button>
+                <button class="theme-toggle" data-theme-toggle type="button" aria-label="Przełącz motyw kolorystyczny" hidden></button>
               </div>
             </div>
           </div>

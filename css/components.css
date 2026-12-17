@@ -938,6 +938,45 @@
   }
 }
 
+.nav__toggle[hidden],
+.theme-toggle[hidden] {
+  display: none;
+}
+
+@media (width < 900px) {
+  /* Until the menu is initialized, keep the same links in the page flow.
+     The expanded header must scroll away on short screens. */
+  .header:has(.nav__toggle[hidden]) {
+    position: static;
+  }
+
+  .header__inner:has(.nav__toggle[hidden]) {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .header:has(.nav__toggle[hidden]) .header__mini-cta {
+    display: none;
+  }
+
+  .nav__toggle[hidden] + .nav__panel {
+    position: static;
+    align-items: flex-start;
+    gap: var(--space-sm);
+    padding: 0;
+    overflow: visible;
+    background: transparent;
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  .nav__toggle[hidden] + .nav__panel .nav__list {
+    flex-flow: row wrap;
+    gap: var(--space-xs) var(--space-md);
+    text-align: start;
+  }
+}
+
 /* The gallery viewer continues the darkroom chapter it opens from: like
    .section--darkroom (css/sections.css), the light edition keeps the Noir
    palette here, so photographs are always viewed on the same dark tones. */
