@@ -363,9 +363,12 @@
   min-width: 0;
   border: none;
   padding: 0;
-  cursor: pointer;
   background: transparent;
   text-align: left;
+}
+
+button.gallery__item {
+  cursor: pointer;
 }
 
 .gallery__item--featured,
@@ -433,8 +436,12 @@
 }
 
 .gallery__preview {
-  display: flex;
+  display: none;
   color: var(--color-gold-400);
+}
+
+button.gallery__item .gallery__preview {
+  display: flex;
 }
 
 /* The supplied magnifier is a decorative alpha mask in the theme's gold. */

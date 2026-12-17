@@ -24,8 +24,8 @@ const pad = (value) => String(value).padStart(2, "0");
 
 export const initLightbox = () => {
   const root = document.querySelector("[data-lightbox-root]");
-  const triggers = [...document.querySelectorAll("[data-lightbox]")];
-  if (!root || !triggers.length) return;
+  const items = [...document.querySelectorAll("[data-lightbox]")];
+  if (!root || !items.length) return;
 
   const find = (selector) => root.querySelector(selector);
   const dialog = find('[role="dialog"]');
@@ -41,6 +41,18 @@ export const initLightbox = () => {
     dialog, image, closeButton, fullscreenButton, previousButton, nextButton,
     counter, position, description,
   ].every(Boolean)) return;
+
+  // Upgrade the static cards in place, keeping their pictures and captions.
+  const triggers = items.map((item) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = item.className;
+    button.dataset.lightbox = item.dataset.lightbox;
+    button.setAttribute("aria-labelledby", item.dataset.lightbox);
+    button.append(...item.childNodes);
+    item.replaceWith(button);
+    return button;
+  });
 
   let currentIndex = 0;
   let isOpen = false;

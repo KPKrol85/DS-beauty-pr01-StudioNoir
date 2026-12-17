@@ -311,6 +311,34 @@ const backgroundInertState = (page) => page.evaluate(() =>
     .filter((element) => !element.matches("[data-lightbox-root]"))
     .map((element) => element.inert));
 
+test.describe("gallery without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  for (const viewport of [DESKTOP, { width: 375, height: 812 }]) {
+    test(`${viewport.width}px: shows all photographs and captions without preview controls`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await page.goto("/#gallery");
+      const gallery = page.locator("[data-gallery]");
+      const lightbox = getLightbox(page);
+
+      await expect(gallery.getByRole("button")).toHaveCount(0);
+      await expect(gallery.getByRole("link")).toHaveCount(0);
+      await expect(gallery.getByRole("img", { name: /\S/ })).toHaveCount(6);
+      await expect(gallery.locator(".gallery__caption [id]")).toHaveText([
+        "Kolor w ruchu", "Niskie upięcie", "Krótkie cięcie z teksturą",
+        "Miedziany refleks", "Gładkie, ciemne włosy", "Naturalne loki",
+      ]);
+      for (const item of await lightbox.thumbnails.all()) {
+        await expect(item.locator(".gallery__caption")).toBeVisible();
+        await expect(item.locator(".gallery__preview-icon")).toBeHidden();
+        expect(await item.evaluate((element) => element.tabIndex)).toBe(-1);
+      }
+      await loadGalleryImages(lightbox);
+      await expect(lightbox.dialog).toHaveCount(0);
+    });
+  }
+});
+
 test.describe("gallery lightbox", () => {
   test("reuses all six loaded picture candidates without requesting their fallback variants", async ({ page }) => {
     await page.goto("/");
@@ -415,6 +443,10 @@ test.describe("gallery lightbox", () => {
     const body = page.locator("body");
 
     await expect(lightbox.thumbnails).toHaveCount(6);
+    const previews = page.locator("[data-gallery]").getByRole("button", { name: /^Powiększ / });
+    await expect(previews).toHaveCount(6);
+    await expect(previews.first()).toHaveAccessibleName("Powiększ Kolor w ruchu");
+    await expect(previews.first().locator(".gallery__preview-icon")).toBeVisible();
     await expect(lightbox.root).toHaveAttribute("aria-hidden", "true");
     await expect(lightbox.dialog).toHaveCount(0);
 

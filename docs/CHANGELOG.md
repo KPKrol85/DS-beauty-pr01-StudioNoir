@@ -32,6 +32,7 @@ When an implementation task is defined, apply this policy and state `Changelog: 
 
 ### Changed
 
+- Kept gallery images and captions accessible without JavaScript and exposed preview controls only when the lightbox was available.
 - Kept header navigation available at all viewport widths and hid inactive menu and theme controls when JavaScript was unavailable.
 - Kept the first navigation link and its focus indicator immediately visible when the mobile menu opens.
 - Improved header booking link text contrast across interactive states in the light theme.
