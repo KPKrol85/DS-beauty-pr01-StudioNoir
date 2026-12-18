@@ -50,7 +50,7 @@ function renderHeader(page) {
 
   return `<header class="header" data-header>
       <div class="container header__inner">
-        <a class="logo" href="${prefix}#top" aria-label="Studio Noir">
+        <a class="logo" href="${prefix}#top" aria-label="Studio Noir Hair &amp; Style">
           <span class="brand-symbol logo__symbol" aria-hidden="true"></span>
           <span class="logo__mark">Studio Noir</span>
           <span class="logo__sub">Hair &amp; Style</span>
