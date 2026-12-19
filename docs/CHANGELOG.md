@@ -32,6 +32,7 @@ When an implementation task is defined, apply this policy and state `Changelog: 
 
 ### Changed
 
+- Restricted indexing eligibility to the canonical homepage with `noindex` on legal, 404, and offline pages.
 - Aligned legal document links and sharing metadata with extensionless canonical URLs.
 - Aligned homepage navigation, return links, and PWA shortcuts with the canonical homepage URL.
 - Kept booking demo guidance visible until the interactive controls are ready.
