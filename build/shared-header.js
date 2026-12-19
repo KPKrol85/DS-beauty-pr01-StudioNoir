@@ -40,7 +40,7 @@ function assertNoHandWrittenHeader(html, page) {
 // after both shared renderers have emitted their navigation insertion points.
 function renderHeader(page) {
   const isHome = page === "index.html";
-  const prefix = isHome ? "" : "/index.html";
+  const prefix = isHome ? "" : "/";
   const miniCta = isHome
     ? `
         <a class="button header__booking header__mini-cta" href="#booking" data-header-mini-cta inert>

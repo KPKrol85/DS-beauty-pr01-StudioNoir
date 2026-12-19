@@ -32,6 +32,7 @@ When an implementation task is defined, apply this policy and state `Changelog: 
 
 ### Changed
 
+- Aligned homepage navigation, return links, and PWA shortcuts with the canonical homepage URL.
 - Kept booking demo guidance visible until the interactive controls are ready.
 - Inlined the first-paint theme bootstrap on all pages to eliminate its render-blocking network request.
 - Avoided forced layout during header initialization by measuring scroll position and section geometry after the browser's first layout.

@@ -22,9 +22,9 @@ const SCREENSHOTS = {
   },
 };
 const SHORTCUTS = [
-  { name: "Usługi", url: "/index.html#services", section: "services" },
-  { name: "Galeria", url: "/index.html#gallery", section: "gallery" },
-  { name: "Demo rezerwacji", url: "/index.html#booking", section: "booking" },
+  { name: "Usługi", url: "/#services", section: "services" },
+  { name: "Galeria", url: "/#gallery", section: "gallery" },
+  { name: "Demo rezerwacji", url: "/#booking", section: "booking" },
 ];
 const VIEWPORTS = [
   { width: 375, height: 812 },

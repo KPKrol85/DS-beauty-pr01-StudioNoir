@@ -73,7 +73,7 @@ export function primaryNavigation(root) {
         assertHeaderInsertionPoint(html, page);
         assertFooterInsertionPoint(html, page);
 
-        const prefix = page === "index.html" ? "" : "/index.html";
+        const prefix = page === "index.html" ? "" : "/";
         return html
           .replace(HEADER_INSERTION_POINT, () => renderLinks("nav__link", prefix))
           .replace(FOOTER_INSERTION_POINT, () => renderLinks("footer__link", prefix));

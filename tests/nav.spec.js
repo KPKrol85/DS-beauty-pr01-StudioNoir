@@ -14,7 +14,7 @@ test.describe("primary navigation without browser JavaScript", () => {
 
   for (const route of ["/", "/index.html", "/privacy.html", "/terms.html", "/cookies.html"]) {
     test(`${route}: rendered links retain their order and destinations`, async ({ page }) => {
-      const prefix = route === "/" || route === "/index.html" ? "" : "/index.html";
+      const prefix = route === "/" || route === "/index.html" ? "" : "/";
       const response = await page.goto(route);
       expect(response.ok()).toBe(true);
       const html = await response.text();
@@ -37,7 +37,7 @@ test.describe("primary navigation without browser JavaScript", () => {
     });
 
     test(`${route}: footer links mirror the header entries and destinations`, async ({ page }) => {
-      const prefix = route === "/" || route === "/index.html" ? "" : "/index.html";
+      const prefix = route === "/" || route === "/index.html" ? "" : "/";
       const response = await page.goto(route);
       expect(response.ok()).toBe(true);
 
@@ -85,7 +85,7 @@ test.describe("mobile header without browser JavaScript", () => {
       await page.keyboard.press("Tab");
       await expect(booking).toBeFocused();
       await page.keyboard.press("Enter");
-      await expect(page).toHaveURL(route === "/" ? /\/#booking$/ : /\/index\.html#booking$/);
+      await expect(page).toHaveURL(/\/#booking$/);
       await expect(page.locator("main #booking")).toBeInViewport();
     });
   }
@@ -165,6 +165,9 @@ for (const observerAvailable of [true, false]) {
 
       test(`${layout}: a direct services hash load marks its in-page location`, async ({ page }) => {
         await page.setViewportSize(viewport);
+        await page.goto("/#services");
+        await expectCurrentSection(page, "services");
+
         await page.goto("/index.html#services");
         await expectCurrentSection(page, "services");
       });
@@ -357,10 +360,10 @@ test.describe("primary navigation state contract", () => {
       await expectMobileMenuOpen(nav);
 
       const cta = nav.landmark.getByRole("dialog").getByRole("link", { name: "Demo rezerwacji", exact: true });
-      await expect(cta).toHaveAttribute("href", "/index.html#booking");
+      await expect(cta).toHaveAttribute("href", "/#booking");
       await cta.click();
 
-      await expect(page).toHaveURL(/\/index\.html#booking$/);
+      await expect(page).toHaveURL(/\/#booking$/);
       await expectMobileMenuClosed(nav);
       await expect(page.locator('main section[id="booking"]')).toBeInViewport();
     });

@@ -48,7 +48,7 @@
       "name": "Usługi",
       "short_name": "Usługi",
       "description": "Przejdź do oferty usług studia.",
-      "url": "/index.html#services",
+      "url": "/#services",
       "icons": [
         {
           "src": "/assets/icons/shortcuts/services-192x192.png",
@@ -62,7 +62,7 @@
       "name": "Galeria",
       "short_name": "Galeria",
       "description": "Zobacz galerię fryzur i stylizacji.",
-      "url": "/index.html#gallery",
+      "url": "/#gallery",
       "icons": [
         {
           "src": "/assets/icons/shortcuts/gallery-192x192.png",
@@ -76,7 +76,7 @@
       "name": "Demo rezerwacji",
       "short_name": "Demo rezerwacji",
       "description": "Wybierz usługę i stylistę w demonstracji — bez wysyłania rezerwacji.",
-      "url": "/index.html#booking",
+      "url": "/#booking",
       "icons": [
         {
           "src": "/assets/icons/shortcuts/booking-demo-192x192.png",
