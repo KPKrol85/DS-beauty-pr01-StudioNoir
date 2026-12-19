@@ -3,9 +3,9 @@ import { relative } from "node:path";
 // Build-time source only; the browser receives ordinary footer HTML. Each legal
 // page marks its own entry as current; the home page marks none.
 const LEGAL_LINKS = [
-  { page: "privacy.html", label: "Polityka prywatności" },
-  { page: "terms.html", label: "Regulamin" },
-  { page: "cookies.html", label: "Polityka cookies" },
+  { page: "privacy.html", href: "/privacy", label: "Polityka prywatności" },
+  { page: "terms.html", href: "/terms", label: "Regulamin" },
+  { page: "cookies.html", href: "/cookies", label: "Polityka cookies" },
 ];
 
 const PAGES = new Set(["index.html", ...LEGAL_LINKS.map(({ page }) => page)]);
@@ -46,9 +46,9 @@ function assertNoHandWrittenFooter(html, page) {
 }
 
 function renderLegalLinks(page) {
-  return LEGAL_LINKS.map(({ page: target, label }) => {
+  return LEGAL_LINKS.map(({ page: target, href, label }) => {
     const current = target === page ? ' aria-current="page"' : "";
-    return `<li><a class="footer__link" href="/${target}"${current}>${escapeText(label)}</a></li>`;
+    return `<li><a class="footer__link" href="${href}"${current}>${escapeText(label)}</a></li>`;
   }).join("\n              ");
 }
 

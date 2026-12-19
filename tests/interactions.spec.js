@@ -1454,7 +1454,7 @@ test.describe("theme persistence", () => {
     await expectTheme(page, "light");
 
     await page.getByRole("navigation", { name: "Informacje" }).getByRole("link", { name: "Polityka prywatności" }).click();
-    await expect(page).toHaveURL(/\/privacy\.html$/);
+    await expect(page).toHaveURL(/\/privacy$/);
     await expectTheme(page, "light");
   });
 });

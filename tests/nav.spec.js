@@ -12,7 +12,7 @@ const NAV_SECTIONS = ["about", "services", "pricing", "stylists", "gallery", "bo
 test.describe("primary navigation without browser JavaScript", () => {
   test.use({ javaScriptEnabled: false, viewport: DESKTOP });
 
-  for (const route of ["/", "/index.html", "/privacy.html", "/terms.html", "/cookies.html"]) {
+  for (const route of ["/", "/index.html", "/privacy", "/terms", "/cookies"]) {
     test(`${route}: rendered links retain their order and destinations`, async ({ page }) => {
       const prefix = route === "/" || route === "/index.html" ? "" : "/";
       const response = await page.goto(route);
@@ -65,7 +65,7 @@ test.describe("primary navigation without browser JavaScript", () => {
 test.describe("mobile header without browser JavaScript", () => {
   test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 400 } });
 
-  for (const route of ["/", "/privacy.html"]) {
+  for (const route of ["/", "/privacy"]) {
     test(`${route}: header links are reachable in keyboard order`, async ({ page }) => {
       await page.goto(route);
       const header = page.getByRole("banner");
@@ -350,7 +350,7 @@ test.describe("primary navigation state contract", () => {
     await expect(booking.locator(":focus")).toHaveCount(1);
   });
 
-  for (const route of ["/privacy.html", "/terms.html", "/cookies.html"]) {
+  for (const route of ["/privacy", "/terms", "/cookies"]) {
     test(`${route}: mobile booking CTA leaves the menu for the home booking section`, async ({ page }) => {
       await page.setViewportSize(MOBILE);
       await page.goto(route);
@@ -458,7 +458,7 @@ test.describe("mobile menu viewport reachability", () => {
     { ...MOBILE, colorScheme: "light" },
   ];
 
-  for (const route of ["/", "/privacy.html", "/terms.html", "/cookies.html"]) {
+  for (const route of ["/", "/privacy", "/terms", "/cookies"]) {
     for (const { colorScheme, ...viewport } of viewports) {
       test(`${route} ${viewport.width}x${viewport.height} ${colorScheme}: pointer, focus, and cleanup`, async ({ page }) => {
         await page.setViewportSize(viewport);
@@ -697,9 +697,9 @@ test.describe("sticky header focus clearance", () => {
 // (css/base.css). `inner` names a section with its own focus stops: inline
 // links or a table region.
 const LEGAL_DOCUMENTS = [
-  { route: "/privacy.html", contents: "privacy-toc", sections: 14, inner: "privacy-recipients-title" },
-  { route: "/terms.html", contents: "terms-toc", sections: 17, inner: "terms-data-title" },
-  { route: "/cookies.html", contents: "cookies-toc", sections: 9, inner: "cookies-types-title" },
+  { route: "/privacy", contents: "privacy-toc", sections: 14, inner: "privacy-recipients-title" },
+  { route: "/terms", contents: "terms-toc", sections: 17, inner: "terms-data-title" },
+  { route: "/cookies", contents: "cookies-toc", sections: 9, inner: "cookies-types-title" },
 ];
 const NARROW = { width: 320, height: 640 };
 const RETURN_LINK_NAME = "Wróć do spisu treści";
@@ -831,6 +831,31 @@ const readChevron = (link) =>
       ],
     };
   });
+
+test("legal links and metadata agree on canonical routes for both URL variants", async ({ page }) => {
+  const routes = LEGAL_DOCUMENTS.map(({ route }) => route);
+  const information = page.getByRole("navigation", { name: "Informacje" });
+  const links = information.getByRole("link");
+  const current = information.locator('[aria-current="page"]');
+
+  await page.goto("/");
+  expect(await links.evaluateAll((nodes) => nodes.map((link) => link.getAttribute("href")))).toEqual(routes);
+  await expect(current).toHaveCount(0);
+
+  for (const route of routes) {
+    const canonical = new URL(route, "https://ds-beauty-pr01-studionoir.netlify.app").href;
+
+    for (const variant of [route, route + ".html"]) {
+      const response = await page.goto(variant);
+      expect(response.status()).toBe(200);
+      expect(new URL(page.url()).pathname).toBe(variant);
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", canonical);
+      await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", canonical);
+      expect(await links.evaluateAll((nodes) => nodes.map((link) => link.getAttribute("href")))).toEqual(routes);
+      await expect(current).toHaveAttribute("href", route);
+    }
+  }
+});
 
 test.describe("legal document contents", () => {
   test.use({ reducedMotion: "reduce" });
@@ -971,7 +996,7 @@ test.describe("legal document contents", () => {
       test(`${colorScheme}, ${reducedMotion} motion: return link feedback keeps its box, centered chevron, and 48px hit area`, async ({ page }) => {
         await page.emulateMedia({ colorScheme, reducedMotion });
         await page.setViewportSize(DESKTOP);
-        await page.goto("/terms.html");
+        await page.goto("/terms");
         await expect(page.locator("html")).toHaveClass(new RegExp(`theme--${colorScheme}`));
         const link = getReturnLink(page, "terms-services-title");
         const closing = link.locator("xpath=preceding-sibling::*[1]");
