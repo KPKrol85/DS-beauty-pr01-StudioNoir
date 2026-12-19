@@ -6,8 +6,10 @@ import { initGalleryFocus } from "./gallery-focus.js";
 import { initBooking } from "./booking.js";
 import { initTheme } from "./theme.js";
 import { initBackToTop } from "./back-to-top.js";
+import { initPwaInstall } from "./pwa-install.js";
 
 const init = () => {
+  initPwaInstall();
   initHeader();
   initNav();
   initReveal();

@@ -707,6 +707,18 @@
 
     <!-- studio-noir:shared-footer -->
 
+    <aside class="pwa-install" aria-labelledby="pwa-install-title" data-pwa-install hidden>
+      <div class="pwa-install__brand">
+        <span class="brand-symbol pwa-install__symbol" aria-hidden="true"></span>
+        <p class="pwa-install__title" id="pwa-install-title">Studio Noir</p>
+      </div>
+      <p class="pwa-install__description">Szybki dostęp z&nbsp;ikony aplikacji.</p>
+      <button class="button button--primary pwa-install__action" type="button" data-pwa-install-action>Zainstaluj</button>
+      <button class="pwa-install__dismiss" type="button" aria-label="Zamknij zaproszenie do instalacji" data-pwa-install-dismiss>
+        <span class="pwa-install__dismiss-icon" aria-hidden="true"></span>
+      </button>
+    </aside>
+
     <div class="lightbox" data-lightbox-root aria-hidden="true">
       <div class="lightbox__overlay" data-lightbox-close></div>
       <div class="lightbox__content" role="dialog" aria-modal="true" aria-label="Podgląd zdjęcia" aria-describedby="lightbox-caption">

@@ -57,3 +57,6 @@ jobs:
 
       - name: Run manifest tests
         run: npm run test:manifest
+
+      - name: Run PWA install banner tests
+        run: npm run test:pwa-install

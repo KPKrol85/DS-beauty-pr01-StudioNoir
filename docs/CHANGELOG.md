@@ -25,6 +25,7 @@ When an implementation task is defined, apply this policy and state `Changelog: 
 
 ### Added
 
+- Added a session-aware homepage banner that opens the browser's native PWA installation dialog on request.
 - Added tables of contents and end-of-section return links to all three legal pages using accessible fragment navigation.
 - Added PWA installation screenshots and shortcuts for services, gallery, and the booking demo.
 - Added the Studio Noir site with home, legal, offline, and 404 pages, modular assets, and PWA support.

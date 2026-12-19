@@ -1260,18 +1260,40 @@
   }
 }
 
+/* Both corner controls share the contact bar's layer below the lightbox. */
+.back-to-top,
+.pwa-install {
+  --floating-offset: clamp(var(--space-md), 2.5vw, var(--space-xl));
+  --floating-right: calc(var(--floating-offset) + env(safe-area-inset-right, 0px));
+  --floating-bottom: calc(var(--floating-offset) + env(safe-area-inset-bottom, 0px));
+  position: fixed;
+  right: var(--floating-right);
+  bottom: var(--floating-bottom);
+  z-index: 180;
+}
+
+/* Use the corner offset when the contact bar reserves no space. */
+@media (max-width: 767px) {
+  body:has(.mobile-cta) :is(.back-to-top, .pwa-install) {
+    --floating-bottom: max(
+      var(--floating-offset) + env(safe-area-inset-bottom, 0px),
+      var(--mobile-contact-bar-clearance) + var(--space-xs)
+    );
+  }
+}
+
+/* Like the mobile contact bar, these controls sit outside the content the
+   menu makes inert. Visibility keeps them out of the Tab order during modals. */
+body:has(.nav__panel.is-open, .lightbox.is-open) :is(.back-to-top, .pwa-install) {
+  visibility: hidden;
+}
+
 /* Icon-only return to the page start, shown by js/back-to-top.js only while
    the footer's copyright line is in view. Hidden, visibility also removes it
    from pointer, Tab, and accessibility-tree access; it switches only after
    the fade-out. The state wash layers over the raised glass, as on .choice. */
 .back-to-top {
-  --back-to-top-offset: clamp(var(--space-md), 2.5vw, var(--space-xl));
   --back-to-top-wash: transparent;
-  position: fixed;
-  right: calc(var(--back-to-top-offset) + env(safe-area-inset-right, 0px));
-  bottom: calc(var(--back-to-top-offset) + env(safe-area-inset-bottom, 0px));
-  /* The mobile contact bar's floating layer, below the lightbox. */
-  z-index: 180;
   display: grid;
   place-items: center;
   inline-size: var(--size-control);
@@ -1295,13 +1317,6 @@
   visibility: visible;
   pointer-events: auto;
   transition-delay: 0s;
-}
-
-/* Like the mobile contact bar, the control sits outside the content the menu
-   makes inert, so it is hidden while a modal is open. */
-body:has(.nav__panel.is-open) .back-to-top,
-body:has(.lightbox.is-open) .back-to-top {
-  visibility: hidden;
 }
 
 /* The exported chevron spans 30 of its 48 units, so a 2rem mask box draws a
@@ -1340,16 +1355,6 @@ body:has(.lightbox.is-open) .back-to-top {
   --back-to-top-wash: var(--color-state-active);
 }
 
-/* Use the corner offset when the contact bar reserves no space. */
-@media (max-width: 767px) {
-  body:has(.mobile-cta) .back-to-top {
-    bottom: max(
-      var(--back-to-top-offset) + env(safe-area-inset-bottom, 0px),
-      var(--mobile-contact-bar-clearance) + var(--space-xs)
-    );
-  }
-}
-
 /* Only the chevron's travel is dropped; the wash, border, and focus ring remain. */
 @media (prefers-reduced-motion: reduce) {
   .back-to-top:focus-visible .back-to-top__icon,
@@ -1360,6 +1365,140 @@ body:has(.lightbox.is-open) .back-to-top {
 
 @media (forced-colors: active) {
   .back-to-top__icon {
+    forced-color-adjust: none;
+    background-color: ButtonText;
+  }
+}
+
+.pwa-install {
+  --pwa-install-bottom: var(--floating-bottom);
+  --pwa-install-left: calc(var(--floating-offset) + env(safe-area-inset-left, 0px));
+  --pwa-install-right: var(--floating-right);
+  bottom: var(--pwa-install-bottom);
+  right: var(--pwa-install-right);
+  inline-size: min(22rem, 100% - var(--pwa-install-left) - var(--pwa-install-right));
+  /* At high zoom or in short windows, keep the card below the sticky header. */
+  max-block-size: calc(100dvh - var(--pwa-install-bottom) - var(--size-header) - var(--space-md));
+  overflow: auto;
+  scroll-padding-block: var(--space-xs);
+  padding: var(--space-sm);
+  border: 1px solid var(--color-line-accent);
+  border-radius: var(--radius-md);
+  background: var(--color-glass-raised);
+  backdrop-filter: blur(14px);
+  box-shadow: var(--shadow-sm);
+}
+
+.pwa-install:not([hidden]) {
+  display: grid;
+  grid-template-areas: "brand dismiss" "description action";
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: var(--space-2xs) var(--space-sm);
+}
+
+.back-to-top.is-visible ~ .pwa-install {
+  --pwa-install-bottom: calc(var(--floating-bottom) + var(--size-control) + var(--space-sm));
+}
+
+/* In short windows, keep the full height available by placing the controls side by side. */
+@media (max-height: 18rem) {
+  .back-to-top.is-visible ~ .pwa-install {
+    --pwa-install-bottom: var(--floating-bottom);
+    --pwa-install-right: calc(var(--floating-right) + var(--size-control) + var(--space-sm));
+  }
+}
+
+/* Keep the controls in Tab order while another focused element needs this space. */
+.pwa-install.is-obscuring-focus:not(:focus-within) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pwa-install__brand {
+  grid-area: brand;
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.pwa-install__symbol {
+  flex: 0 0 1.75rem;
+}
+
+.pwa-install__title {
+  margin: 0;
+  font: 600 var(--fs-lg)/var(--lh-heading) var(--font-display);
+  color: var(--color-ink-100);
+  overflow-wrap: anywhere;
+}
+
+.pwa-install__description {
+  grid-area: description;
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: var(--lh-control);
+  overflow-wrap: anywhere;
+}
+
+.pwa-install__action {
+  grid-area: action;
+  padding-inline: var(--space-sm);
+  font-weight: 600;
+  text-transform: none;
+}
+
+.pwa-install__dismiss {
+  grid-area: dismiss;
+  justify-self: end;
+  display: grid;
+  place-items: center;
+  inline-size: var(--size-control);
+  block-size: var(--size-control);
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-ink-200);
+  cursor: pointer;
+}
+
+.pwa-install__dismiss-icon {
+  inline-size: 2rem;
+  aspect-ratio: 1;
+  background-color: currentColor;
+  -webkit-mask: url("../assets/icons/close.svg") center / contain no-repeat;
+  mask: url("../assets/icons/close.svg") center / contain no-repeat;
+}
+
+.pwa-install__dismiss:focus-visible {
+  background-color: var(--color-state-hover);
+}
+
+@media (hover: hover) {
+  .pwa-install__dismiss:hover {
+    background-color: var(--color-state-hover);
+  }
+}
+
+.pwa-install__dismiss:active {
+  background-color: var(--color-state-active);
+}
+
+@media (max-height: 12rem) {
+  .pwa-install {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pwa-install .pwa-install__action:not(:disabled):is(:hover, :focus-visible) {
+    transform: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .pwa-install__dismiss-icon {
     forced-color-adjust: none;
     background-color: ButtonText;
   }

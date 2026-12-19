@@ -99,6 +99,7 @@
               <li>
                 <code>localStorage</code>,
               </li>
+              <li><code>sessionStorage</code>,</li>
               <li>Cache Storage,</li>
               <li>Service Worker.</li>
             </ul>
@@ -171,6 +172,14 @@
                       po każdej zmianie motywu przez Użytkownika, jeśli zapis w <code>localStorage</code> jest możliwy.
                     </td>
                     <td>Trwały – bez określonego terminu wygaśnięcia, do momentu usunięcia przez Użytkownika.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row"><code>studio-noir-install-dismissed</code></th>
+                    <td><code>sessionStorage</code></td>
+                    <td>Operator (KP_Code Digital Studio)</td>
+                    <td>funkcjonalna</td>
+                    <td>Zapamiętanie zamknięcia zaproszenia do instalacji lub anulowania instalacji w oknie przeglądarki (wartość <code>1</code>), aby zaproszenie nie pojawiało się ponownie w tej samej sesji karty.</td>
+                    <td>Sesyjny – do zakończenia sesji karty.</td>
                   </tr>
                   <tr>
                     <th scope="row"><code>/service-worker.js</code></th>

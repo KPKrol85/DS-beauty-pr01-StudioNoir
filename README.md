@@ -100,6 +100,7 @@ Aktualny zakres:
 │   ├── nav.js
 │   ├── wrap-tab-focus.js
 │   ├── pwa-paths.js
+│   ├── pwa-install.js      # cykl zaproszenia do instalacji PWA
 │   ├── reveal.js
 │   ├── lightbox.js
 │   ├── booking.js
@@ -129,7 +130,8 @@ Aktualny zakres:
 │   ├── interactions.spec.js # testy regresji rezerwacji, lightboxa, „Wróć na górę” i trwałości motywu
 │   ├── reveal.spec.js      # test pojawiania się sekcji na krótkich widokach
 │   ├── theme-first-paint.spec.js # testy motywu przed pierwszym renderowaniem
-│   └── manifest.spec.js    # testy kontraktów manifestu PWA (zrzuty ekranu, skróty)
+│   ├── manifest.spec.js    # testy kontraktów manifestu PWA (zrzuty ekranu, skróty)
+│   └── pwa-install.spec.js # testy banera instalacji PWA
 ├── vite.config.js
 ├── playwright.config.js    # konfiguracja Playwright (Chromium, serwer Vite dev)
 ├── netlify.toml
@@ -161,10 +163,11 @@ npm run test:interactions        # playwright test — testy regresji przegląda
 npm run test:reveal              # playwright test — testy pojawiania się sekcji na krótkich widokach
 npm run test:theme-first-paint    # playwright test — testy motywu przed inicjalizacją aplikacji
 npm run test:manifest            # playwright test — testy kontraktów manifestu PWA: zrzutów ekranu i skrótów
+npm run test:pwa-install         # playwright test — testy banera instalacji PWA
 ```
 
 - Porty nie są ustawione w `vite.config.js`; podane wartości to domyślne ustawienia Vite.
-- Wszystkie sześć skryptów `test:*` korzysta z `playwright.config.js`, który sam uruchamia dedykowany serwer Vite dev na porcie 5183; wymagana jest przeglądarka Chromium dla Playwright (`npx playwright install chromium`).
+- Skrypty `test:*` korzysta z `playwright.config.js`, który sam uruchamia dedykowany serwer Vite dev na porcie 5183; wymagana jest przeglądarka Chromium dla Playwright (`npx playwright install chromium`).
 - Strony korzystają ze ścieżek absolutnych i modułów ES, dlatego wymagają serwera HTTP — nie należy otwierać plików HTML bezpośrednio z dysku.
 - Service worker jest rejestrowany tylko w buildzie produkcyjnym (`import.meta.env.PROD` w `js/main.js`), a więc w `npm run preview`, ale nie w `npm run dev`.
 
@@ -238,10 +241,11 @@ Co weryfikują polecenia:
   - dokładnie dwa zrzuty strony głównej, jeden `wide` (1440×900) i jeden `narrow` (390×844). Test sprawdza ścieżki, polskie etykiety, format JPEG, deklarowany i serwowany typ `image/jpeg`, rzeczywiste wymiary oraz ograniczenia Chromium (boki 320–3840 px, proporcja do 2,3).
   - trzy skróty „Usługi”, „Galeria” i „Demo rezerwacji” z adresami w zakresie `scope` i osobnymi ikonami PNG 192×192 o różnej zawartości;
   - przy 375×812 i 1280×800 sekcja docelowa każdego skrótu jest widoczna, a jej górna krawędź znajduje się poniżej przyklejonego nagłówka.
+- `npm run test:pwa-install` — testy banera instalacji PWA (`tests/pwa-install.spec.js`). Symulują zdarzenie instalacji i sprawdzają opóźnienie, wyniki instalacji, zapis sesyjny, fokus i współpracę z elementami pływającymi.
 - `npm run preview` — serwuje `dist/` po `npm run build` i jako jedyne polecenie projektu uruchamia service worker, dlatego w nim sprawdza się ręcznie precache, zachowanie offline i produkcyjne działanie PWA. Jeżeli wcześniej zarejestrowano worker pod tym samym adresem i portem, należy go wyrejestrować w narzędziach deweloperskich przeglądarki i odświeżyć stronę. Podgląd nie stosuje konfiguracji Netlify (`_redirects`, nagłówki z `netlify.toml`).
 - `git diff --check` — lekka, końcowa kontrola diffu przed commitem (błędy białych znaków, znaczniki konfliktów). Nie testuje aplikacji.
 
-Wszystkich sześć specyfikacji Playwright ma skrypty npm i jest uruchamianych w CI w Chromium na serwerze Vite dev (sekcja [Ciągła integracja (CI)](#ciągła-integracja-ci)). Testy nie sprawdzają `dist/` ani produkcyjnego PWA, w tym działania offline; nie zapewniają pełnej regresji, audytu dostępności ani pokrycia wielu przeglądarek.
+Specyfikacje Playwright mają skrypty npm i są uruchamiane w CI w Chromium na serwerze Vite dev (sekcja [Ciągła integracja (CI)](#ciągła-integracja-ci)). Testy nie sprawdzają `dist/` ani produkcyjnego PWA, w tym działania offline; nie zapewniają pełnej regresji, audytu dostępności ani pokrycia wielu przeglądarek.
 
 Dobór kontroli:
 
@@ -256,6 +260,7 @@ Dobór kontroli:
 | Przycisk „Wróć na górę”: `js/back-to-top.js`, style `.back-to-top`, markup w `build/shared-footer.js` | `npm run build`, `npm run test:interactions`, `git diff --check` |
 | Rezerwacja i lightbox: `js/booking.js`, `js/lightbox.js`, markup i style sekcji rezerwacji, galerii i lightboxa | `npm run build`, `npm run test:interactions`, `npm run test:mobile-contact-bar` (ukrycie paska przy otwartym lightboxie), `git diff --check` |
 | Manifest PWA: `public/manifest.webmanifest`, zrzuty ekranu w `public/assets/screenshots/pwa/`, ikony skrótów w `public/assets/icons/shortcuts/` | `npm run build`, `npm run test:manifest`, `git diff --check` |
+| Baner instalacji PWA | `npm run test:pwa-install`, `npm run build` i ręczna instalacja w `npm run preview` |
 | `service-worker.js`, `js/pwa-paths.js`, precache, `offline.html`, produkcyjne działanie PWA | `npm run build`, następnie `npm run preview`; `git diff --check` |
 | Generator wariantów obrazów: `scripts/generate-images.js` | `npm run images:generate` (44 pliki, kod wyjścia 0), `git diff --check` |
 | Wyłącznie dokumentacja | `git diff --check` |
@@ -272,9 +277,10 @@ Workflow GitHub Actions `.github/workflows/ci.yml` uruchamia się przy pushu do 
 6. `npm run test:interactions` — testy rezerwacji, lightboxa, przycisku „Wróć na górę” i trwałości motywu;
 7. `npm run test:reveal` — testy pojawiania się sekcji na krótkich widokach;
 8. `npm run test:theme-first-paint` — testy motywu przed inicjalizacją aplikacji, przełączania i statycznego wariantu bez JavaScript;
-9. `npm run test:manifest` — testy kontraktów manifestu PWA: zrzutów ekranu i skrótów.
+9. `npm run test:manifest` — testy kontraktów manifestu PWA: zrzutów ekranu i skrótów;
+10. `npm run test:pwa-install` — testy banera instalacji PWA.
 
-Wszystkie sześć kroków testowych korzysta z tego samego projektu Chromium i dedykowanego serwera Vite dev. Limit czasu zadania wynosi 15 minut.
+Wszystkie testy Playwright korzystają z tego samego projektu Chromium i dedykowanego serwera Vite dev. Limit czasu zadania wynosi 15 minut.
 
 Błąd któregokolwiek kroku przerywa zadanie i oznacza przebieg jako nieudany. Workflow ma wyłącznie uprawnienie `contents: read`, a nowszy przebieg dla tej samej gałęzi lub pull requesta anuluje poprzedni, jeszcze trwający. CI tylko weryfikuje zmiany: nie modyfikuje repozytorium i nie wdraża witryny — wydanie produkcyjne pozostaje ręczną publikacją przez Netlify CLI, opisaną w sekcji [Wdrożenie](#wdrożenie).
 
@@ -344,6 +350,7 @@ Opcjonalnie, przed krokiem 5, to samo polecenie bez flagi `--prod` (`npx netlify
 
 ### PWA i obsługa offline
 
+- Baner instalacji pojawia się na stronie głównej najwcześniej 15 sekund po wejściu, gdy przeglądarka udostępni zdarzenie `beforeinstallprompt`. Przycisk otwiera natywne okno instalacji. W trybie zainstalowanej aplikacji baner pozostaje ukryty. W przeglądarkach bez tego zdarzenia instalacja może być dostępna z menu.
 - `public/manifest.webmanifest` definiuje `start_url` i `scope` jako `/`, `display: "standalone"`, kolory motywu oraz ikony z `public/assets/icons/favicon/`: PNG 192×192 i 512×512 oraz skalowalny SVG (`sizes: "any"`), wszystkie z `purpose: "any"`. Ikony nie są oznaczone jako `maskable`, ponieważ grafika wychodzi poza strefę bezpieczną maski. Manifest jest podpięty na stronie głównej i stronach prawnych.
 - Manifest deklaruje dwa zrzuty pierwszego widoku strony głównej w ciemnym motywie. Pliki JPEG z `public/assets/screenshots/pwa/` pochodzą z buildu produkcyjnego i mają polskie etykiety. Wariant `wide` (1440×900) jest przeznaczony do rozszerzonego okna instalacji Chromium na komputerze, a `narrow` (390×844) na urządzeniu mobilnym. Inne przeglądarki mogą pomijać te zrzuty.
 - Trzy skróty aplikacji (`shortcuts`) prowadzą do sekcji strony głównej: „Usługi” (`/#services`), „Galeria” (`/#gallery`) i „Demo rezerwacji” (`/#booking`). Opis skrótu rezerwacji zaznacza, że to demonstracja bez wysyłania rezerwacji. Każdy skrót ma własną ikonę PNG 192×192 (`purpose: "any"`) z `public/assets/icons/shortcuts/`, wyeksportowaną z leżącego obok źródła SVG: złoty piktogram (nożyczki, ramka ze zdjęciem, kalendarz z zaznaczonym terminem) na ciemnym tle, w strefie bezpiecznej ikony. Skróty to zwykłe adresy z fragmentem, bez obsługi JavaScript; `scroll-padding-top` utrzymuje sekcję docelową poniżej przyklejonego nagłówka. Sposób i liczba wyświetlanych skrótów zależą od platformy (np. menu kontekstowe ikony zainstalowanej aplikacji).
@@ -370,6 +377,7 @@ Opcjonalnie, przed krokiem 5, to samo polecenie bez flagi `--prod` (`npx netlify
 
 - Treści (usługi, cennik, styliści, opinie, dane kontaktowe) są statycznym markupem HTML. Projekt nie korzysta z API, backendu ani bazy danych.
 - Motyw jest zapisywany w `localStorage` pod kluczem `studio-noir-theme`. Bez poprawnej zapisanej wartości `js/theme.js` stosuje motyw wynikający z `prefers-color-scheme` i od razu go zapisuje, więc od tej chwili obowiązuje zapisana wartość, a późniejsza zmiana preferencji systemowej nie zmienia motywu. Gdy `localStorage` jest niedostępny, motyw działa na bieżącej stronie bez zapamiętania.
+- Zamknięcie banera lub anulowanie instalacji zapisuje `studio-noir-install-dismissed` w `sessionStorage` na czas sesji karty. Gdy zapis jest niedostępny, zamknięcie obowiązuje na bieżącej stronie.
 - Stan widżetu rezerwacji istnieje tylko w pamięci strony i znika po jej przeładowaniu.
 - Service worker przechowuje w Cache Storage przeglądarki zasoby precache oraz obrazy redakcyjne pobrane podczas przeglądania.
 
@@ -488,6 +496,7 @@ Current scope:
 │   ├── nav.js
 │   ├── wrap-tab-focus.js
 │   ├── pwa-paths.js
+│   ├── pwa-install.js      # PWA installation invitation lifecycle
 │   ├── reveal.js
 │   ├── lightbox.js
 │   ├── booking.js
@@ -517,7 +526,8 @@ Current scope:
 │   ├── interactions.spec.js # booking, lightbox, "Wróć na górę", and theme persistence regression tests
 │   ├── reveal.spec.js      # section reveal test on short viewports
 │   ├── theme-first-paint.spec.js # first-paint theme tests
-│   └── manifest.spec.js    # PWA manifest contract tests (screenshots, shortcuts)
+│   ├── manifest.spec.js    # PWA manifest contract tests (screenshots, shortcuts)
+│   └── pwa-install.spec.js # PWA install banner tests
 ├── vite.config.js
 ├── playwright.config.js    # Playwright configuration (Chromium, Vite dev server)
 ├── netlify.toml
@@ -549,10 +559,11 @@ npm run test:interactions        # playwright test — browser regression tests 
 npm run test:reveal              # playwright test — section reveal tests on short viewports
 npm run test:theme-first-paint    # playwright test — theme tests before application initialization
 npm run test:manifest            # playwright test — PWA manifest contract tests for screenshots and shortcuts
+npm run test:pwa-install         # playwright test — PWA install banner tests
 ```
 
 - Ports are not set in `vite.config.js`; the values above are Vite defaults.
-- All six `test:*` scripts use `playwright.config.js`, which starts its own dedicated Vite dev server on port 5183; the Playwright Chromium browser is required (`npx playwright install chromium`).
+- The `test:*` scripts use `playwright.config.js`, which starts its own dedicated Vite dev server on port 5183; the Playwright Chromium browser is required (`npx playwright install chromium`).
 - Pages use absolute paths and ES modules, so they require an HTTP server — the HTML files should not be opened directly from disk.
 - The service worker is registered only in production builds (`import.meta.env.PROD` in `js/main.js`), so it is active in `npm run preview` but not in `npm run dev`.
 
@@ -626,10 +637,11 @@ What each command verifies:
   - exactly two home page screenshots, one `wide` (1440×900) and one `narrow` (390×844). The test checks paths, Polish labels, JPEG format, the declared and served `image/jpeg` type, actual dimensions, and Chromium constraints (sides of 320–3840 px, aspect ratio up to 2.3).
   - three shortcuts, "Usługi", "Galeria", and "Demo rezerwacji", with in-scope URLs and their own 192×192 PNG icons with distinct content;
   - at 375×812 and 1280×800, each shortcut's target section is visible and its top edge sits below the sticky header.
+- `npm run test:pwa-install` — PWA install banner tests (`tests/pwa-install.spec.js`). They simulate the install event and cover timing, installation outcomes, session storage, focus, and interaction with floating controls.
 - `npm run preview` — serves `dist/` after `npm run build` and is the only project command in which the service worker runs, so precache, offline behaviour, and production PWA behaviour are checked there manually. If a worker was previously registered on the same address and port, unregister it in the browser developer tools and reload the page. Preview does not apply the Netlify configuration (`_redirects`, headers from `netlify.toml`).
 - `git diff --check` — lightweight final diff check before committing (whitespace errors, conflict markers). It does not test the application.
 
-All six Playwright specifications have npm scripts and run in CI in Chromium against the Vite dev server (see [Continuous Integration (CI)](#continuous-integration-ci)). The tests do not check `dist/` or production PWA behaviour, including offline behaviour; they do not provide complete regression, an accessibility audit, or cross-browser coverage.
+The Playwright specifications have npm scripts and run in CI in Chromium against the Vite dev server (see [Continuous Integration (CI)](#continuous-integration-ci)). The tests do not check `dist/` or production PWA behaviour, including offline behaviour; they do not provide complete regression, an accessibility audit, or cross-browser coverage.
 
 Choosing checks:
 
@@ -644,6 +656,7 @@ Choosing checks:
 | "Wróć na górę" button: `js/back-to-top.js`, `.back-to-top` styles, markup in `build/shared-footer.js` | `npm run build`, `npm run test:interactions`, `git diff --check` |
 | Booking and lightbox: `js/booking.js`, `js/lightbox.js`, booking, gallery, and lightbox markup and styles | `npm run build`, `npm run test:interactions`, `npm run test:mobile-contact-bar` (bar hidden while the lightbox is open), `git diff --check` |
 | PWA manifest: `public/manifest.webmanifest`, screenshots in `public/assets/screenshots/pwa/`, shortcut icons in `public/assets/icons/shortcuts/` | `npm run build`, `npm run test:manifest`, `git diff --check` |
+| PWA install banner | `npm run test:pwa-install`, `npm run build`, and manual installation in `npm run preview` |
 | `service-worker.js`, `js/pwa-paths.js`, precache, `offline.html`, production PWA behaviour | `npm run build`, then `npm run preview`; `git diff --check` |
 | Image variant generator: `scripts/generate-images.js` | `npm run images:generate` (44 files, exit code 0), `git diff --check` |
 | Documentation only | `git diff --check` |
@@ -660,9 +673,10 @@ The GitHub Actions workflow `.github/workflows/ci.yml` runs on pushes to `main` 
 6. `npm run test:interactions` — the booking, lightbox, "Wróć na górę", and theme persistence tests;
 7. `npm run test:reveal` — the section reveal tests on short viewports;
 8. `npm run test:theme-first-paint` — the theme tests before application initialization, switching, and the static no-JavaScript variant;
-9. `npm run test:manifest` — the PWA manifest contract tests for screenshots and shortcuts.
+9. `npm run test:manifest` — the PWA manifest contract tests for screenshots and shortcuts;
+10. `npm run test:pwa-install` — the PWA install banner tests.
 
-All six test steps use the same Chromium project and dedicated Vite dev server. The job timeout is 15 minutes.
+The test steps use the same Chromium project and dedicated Vite dev server. The job timeout is 15 minutes.
 
 A failure in any step stops the job and marks the run as failed. The workflow has only the `contents: read` permission, and a newer run for the same branch or pull request cancels a superseded run still in progress. CI only validates changes: it does not modify the repository or deploy the site — production releases remain a manual Netlify CLI publish, as described under [Deployment](#deployment).
 
@@ -732,6 +746,7 @@ Optionally, before step 5, the same command without the `--prod` flag (`npx netl
 
 ### PWA and Offline Support
 
+- The install banner appears on the home page at least 15 seconds after navigation, once the browser supplies `beforeinstallprompt`. Its button opens the native install dialog. The banner stays hidden in installed app mode. Browsers without this event may still offer installation through their own menu.
 - `public/manifest.webmanifest` defines `start_url` and `scope` as `/`, `display: "standalone"`, theme colours, and icons from `public/assets/icons/favicon/`: 192×192 and 512×512 PNGs plus a scalable SVG (`sizes: "any"`), all with `purpose: "any"`. The icons are not declared `maskable` because the artwork extends beyond the mask safe zone. The manifest is linked from the home page and the legal pages.
 - The manifest declares two dark-theme screenshots of the home page's initial viewport, captured from the production build. The JPEG files in `public/assets/screenshots/pwa/` have Polish labels. The `wide` screenshot (1440×900) is for Chromium's richer desktop install dialog, and the `narrow` screenshot (390×844) is for mobile. Other browsers may omit these screenshots.
 - Three app shortcuts (`shortcuts`) lead to home page sections: "Usługi" (`/#services`), "Galeria" (`/#gallery`), and "Demo rezerwacji" (`/#booking`). The booking shortcut description states that it is a demonstration that sends no booking. Each shortcut has its own 192×192 PNG icon (`purpose: "any"`) from `public/assets/icons/shortcuts/`, exported from the SVG source stored beside it: a gold pictogram (scissors, a framed picture, a calendar with a highlighted date) on a dark tile, within the icon safe zone. Shortcuts are plain fragment URLs without JavaScript handling; `scroll-padding-top` keeps the target section below the sticky header. How many shortcuts are shown, and where, depends on the platform (for example, the installed app icon's context menu).
@@ -758,6 +773,7 @@ Optionally, before step 5, the same command without the `--prod` flag (`npx netl
 
 - Content (services, pricing, stylists, testimonials, contact details) is static HTML markup. The project uses no API, backend, or database.
 - The theme is stored in `localStorage` under the `studio-noir-theme` key. Without a valid stored value, `js/theme.js` applies the theme derived from `prefers-color-scheme` and stores it immediately, so the stored value applies from then on and later changes to the system preference do not change the theme. When `localStorage` is unavailable, the theme still works on the current page without being remembered.
+- Closing the banner or cancelling installation stores `studio-noir-install-dismissed` in `sessionStorage` for the tab session. When storage is unavailable, dismissal applies to the current page.
 - Booking widget state exists only in page memory and is lost on reload.
 - The service worker keeps precached assets, plus editorial images fetched while browsing, in the browser's Cache Storage.
 
