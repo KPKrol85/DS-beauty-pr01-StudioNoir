@@ -9,6 +9,7 @@ import { expect, test } from "@playwright/test";
 // swipes, and mobile contact-bar compatibility at short heights.
 const DESKTOP = { width: 1280, height: 800 };
 const LEGAL_PAGES = ["/privacy.html", "/terms.html", "/cookies.html"];
+const BOOKING_UNAVAILABLE = "Interaktywny pokaz wymaga JavaScriptu.";
 
 test.use({ viewport: DESKTOP, reducedMotion: "reduce" });
 
@@ -79,12 +80,10 @@ test.describe("booking demo without JavaScript", () => {
         await expect(section.getByRole("group")).toHaveCount(0);
       }
 
-      const message = section.locator(".booking__noscript");
-      await expect(message).toBeVisible();
-      await expect(message).toContainText("Interaktywny pokaz wyboru wymaga JavaScript.");
+      await expect(section.getByText(BOOKING_UNAVAILABLE)).toBeVisible();
       const links = section.getByRole("link");
-      await expect(links).toHaveCount(4);
-      for (const [index, href] of ["tel:+48533537091", "mailto:studio@kpcode.pl", "tel:+48533537091", "mailto:studio@kpcode.pl"].entries()) {
+      await expect(links).toHaveCount(2);
+      for (const [index, href] of ["tel:+48533537091", "mailto:studio@kpcode.pl"].entries()) {
         await expect(links.nth(index)).toHaveAttribute("href", href);
         await page.keyboard.press("Tab");
         await expect(links.nth(index)).toBeFocused();
@@ -120,6 +119,7 @@ test.describe("booking demo", () => {
     await page.goto("/", { waitUntil: "commit" });
     const booking = getBooking(page);
     const root = page.locator("[data-booking]");
+    const unavailable = page.getByText(BOOKING_UNAVAILABLE);
 
     try {
       await expect(booking.services).toHaveCount(5);
@@ -127,12 +127,14 @@ test.describe("booking demo", () => {
       await expect(booking.action).toHaveCount(1);
       await expect(root.getByRole("button")).toHaveCount(0);
       await expect(root.locator(".booking__summary")).toBeHidden();
+      await expect(unavailable).toBeVisible();
     } finally {
       releaseMain();
     }
 
     await page.waitForLoadState("load");
     await expect(root.getByRole("button")).toHaveCount(9);
+    await expect(unavailable).toBeHidden();
     await expect(root.locator(".booking__summary")).toHaveAttribute("aria-live", "polite");
     await expectBooking(booking, BOOKING_STATES.empty);
     await expect(booking.action).toHaveAttribute("aria-describedby", "booking-requirement");
@@ -145,6 +147,26 @@ test.describe("booking demo", () => {
     await page.keyboard.press("Enter");
     await expectBooking(booking, BOOKING_STATES.empty);
     await expect(booking.action).toBeFocused();
+  });
+
+  test("keeps the fallback and author contact when the booking module fails to load", async ({ page }) => {
+    await page.route("**/js/booking.js", (route) => route.abort());
+    const failedRequest = page.waitForEvent("requestfailed", {
+      predicate: (request) => new URL(request.url()).pathname === "/js/booking.js",
+    });
+    await page.goto("/#booking");
+    await failedRequest;
+
+    const section = page.locator("main #booking");
+    await expect(section.getByText(BOOKING_UNAVAILABLE)).toBeVisible();
+    await expect(section.getByRole("button")).toHaveCount(0);
+    await expect(section.getByRole("group")).toHaveCount(0);
+    const phone = section.getByRole("link", { name: /Zadzwoń do KP_Code/ });
+    const email = section.getByRole("link", { name: "Napisz e-mail do KP_Code Digital Studio" });
+    await expect(phone).toBeVisible();
+    await expect(phone).toHaveAttribute("href", "tel:+48533537091");
+    await expect(email).toBeVisible();
+    await expect(email).toHaveAttribute("href", "mailto:studio@kpcode.pl");
   });
 
   test("card links preselect and focus the matching choice and keep the other step", async ({ page }) => {

@@ -154,4 +154,6 @@ export const initBooking = () => {
   document.querySelectorAll("[data-booking-interactive]").forEach((element) => {
     element.hidden = false;
   });
+  const unavailable = document.querySelector("[data-booking-unavailable]");
+  if (unavailable) unavailable.hidden = true;
 };

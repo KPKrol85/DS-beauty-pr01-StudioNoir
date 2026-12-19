@@ -32,6 +32,7 @@ When an implementation task is defined, apply this policy and state `Changelog: 
 
 ### Changed
 
+- Kept booking demo guidance visible until the interactive controls are ready.
 - Inlined the first-paint theme bootstrap on all pages to eliminate its render-blocking network request.
 - Avoided forced layout during header initialization by measuring scroll position and section geometry after the browser's first layout.
 - Hid booking demo controls until initialization while preserving the fallback message and contact links.

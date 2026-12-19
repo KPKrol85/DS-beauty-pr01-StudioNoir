@@ -622,17 +622,6 @@ button.gallery__item .gallery__preview {
   color: var(--color-gold-300);
 }
 
-.booking__noscript {
-  margin: 0;
-  padding: var(--space-md);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-editorial);
-}
-
-.booking__noscript a {
-  color: var(--color-gold-300);
-}
-
 [data-booking-interactive][hidden] {
   display: none;
 }
