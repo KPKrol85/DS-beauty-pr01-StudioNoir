@@ -26,7 +26,11 @@ async function handleAssetRequest(request) {
   if (cached) return cached;
   const response = await fetch(request);
   if (ON_DEMAND_IMAGES.includes(path) && response.ok) {
-    await cache.put(path, response.clone());
+    try {
+      await cache.put(path, response.clone());
+    } catch (error) {
+      console.warn("Service worker could not cache image:", path, error);
+    }
   }
   return response;
 }
