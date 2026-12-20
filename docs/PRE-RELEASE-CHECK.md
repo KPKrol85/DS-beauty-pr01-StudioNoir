@@ -71,7 +71,7 @@
 - [x] Instalacja PWA i uruchamianie aplikacji działają prawidłowo na obsługiwanych urządzeniach.
 - [x] Rejestracja Service Workera, obsługa pamięci podręcznej i aktualizacje aplikacji działają zgodnie z założeniami.
 - [x] Mechanizm awaryjny offline i odzyskiwanie połączenia działają w przewidzianym zakresie.
-- [ ] Nie występują nierozwiązane błędy związane z Service Workerem ani pamięcią podręczną.
+- [x] Nie występują nierozwiązane błędy związane z Service Workerem ani pamięcią podręczną.
 
 ## 8. Bezpieczeństwo, prywatność i dokumenty prawne
 
