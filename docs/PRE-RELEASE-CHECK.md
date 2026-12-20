@@ -70,7 +70,7 @@
 - [x] Manifest PWA, ikony aplikacji, skróty i zrzuty ekranu są poprawne oraz aktualne, jeśli występują.
 - [x] Instalacja PWA i uruchamianie aplikacji działają prawidłowo na obsługiwanych urządzeniach.
 - [x] Rejestracja Service Workera, obsługa pamięci podręcznej i aktualizacje aplikacji działają zgodnie z założeniami.
-- [ ] Mechanizm awaryjny offline i odzyskiwanie połączenia działają w przewidzianym zakresie.
+- [x] Mechanizm awaryjny offline i odzyskiwanie połączenia działają w przewidzianym zakresie.
 - [ ] Nie występują nierozwiązane błędy związane z Service Workerem ani pamięcią podręczną.
 
 ## 8. Bezpieczeństwo, prywatność i dokumenty prawne
