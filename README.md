@@ -309,7 +309,7 @@ Repozytorium zawiera konfigurację Netlify:
 
 Reguła `/*` w `netlify.toml` definiuje `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` oraz `Permissions-Policy: camera=(), microphone=(), geolocation=(), fullscreen=(self)` dla odpowiedzi statycznych, w tym dokumentów i własnej strony 404. `fullscreen=(self)` zachowuje natywny pełny ekran lightboxa. HSTS zapewnia Netlify.
 
-Po transformacjach HTML build oblicza SHA-256 z treści skryptu motywu we wszystkich sześciu dokumentach, zachowując białe znaki i zamieniając CRLF oraz CR na LF. Wygenerowany `dist/_headers` ustawia `Content-Security-Policy-Report-Only` dla `/*`, w tym aliasów HTML, adresów bez rozszerzenia i odpowiedzi 404. Późniejsza reguła dla `/service-worker.js` dopuszcza pobieranie z własnego źródła (`connect-src 'self'`), a dokumenty mają `connect-src 'none'`. Tryb diagnostyczny nie blokuje zasobów. Projekt nie zbiera raportów na serwerze.
+Po transformacjach HTML build oblicza SHA-256 z treści skryptu motywu we wszystkich sześciu dokumentach, zachowując białe znaki i zamieniając CRLF oraz CR na LF. Wygenerowany `dist/_headers` ustawia `Content-Security-Policy` dla `/*`, w tym aliasów HTML, adresów bez rozszerzenia i odpowiedzi 404. Późniejsza reguła dla `/service-worker.js` dopuszcza pobieranie z własnego źródła (`connect-src 'self'`), a dokumenty mają `connect-src 'none'`. Przeglądarka blokuje niedozwolone zasoby, skrypty inline i atrybuty stylu. Zmiana nagłówków CSP aktualizuje wersję cache, dzięki czemu worker ponownie pobiera dokumenty z nową polityką.
 
 Pliki te są konfiguracją repozytorium, a nie mechanizmem wydania: nie publikują niczego, a sama konfiguracja nie potwierdza aktywnego wdrożenia. Repozytorium nie zawiera workflow wdrożeniowego — workflow CI w GitHub Actions tylko weryfikuje zmiany i niczego nie publikuje.
 
@@ -334,7 +334,7 @@ Wydanie produkcyjne przygotowuje się w tej kolejności:
 Opcjonalnie, przed krokiem 5, to samo polecenie bez flagi `--prod` (`npx netlify deploy --dir=dist`) publikuje wersję roboczą (draft deploy) pod osobnym adresem, bez zmiany wdrożenia produkcyjnego. Nie jest to wymagany krok wydania.
 
 Na opublikowanym adresie Netlify sprawdź cztery nagłówki bazowe na stronie głównej, stronie prawnej bez rozszerzenia, zasobach statycznych i odpowiedzi na brakujący adres. Potwierdź status 404, typy MIME modułów, CSS i manifestu, `no-cache` workera oraz wejście i wyjście z natywnego pełnego ekranu lightboxa.
-Sprawdź też w konsoli naruszenia CSP, zgodność skrótu z dostarczonym HTML oraz obecność tylko jednej właściwej polityki Report-Only na dokumentach, odpowiedzi 404 i workerze.
+Sprawdź też w konsoli naruszenia CSP, zgodność skrótu z dostarczonym HTML oraz obecność tylko jednej właściwej polityki CSP na dokumentach, odpowiedzi 404 i workerze. Po aktualizacji istniejącej instalacji sprawdź nagłówki CSP dokumentów offline bez czyszczenia danych witryny.
 
 ### Dostępność
 
@@ -715,7 +715,7 @@ The repository includes Netlify configuration:
 
 The `/*` rule in `netlify.toml` configures `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Permissions-Policy: camera=(), microphone=(), geolocation=(), fullscreen=(self)` for static responses, including HTML documents and the custom 404 page. `fullscreen=(self)` preserves native lightbox fullscreen. Netlify provides HSTS.
 
-After HTML transforms, the build computes SHA-256 over the theme script text in all six documents, preserving whitespace and converting CRLF and CR to LF. Generated `dist/_headers` sets `Content-Security-Policy-Report-Only` on `/*`, including HTML aliases, extensionless URLs and 404 responses. The subsequent `/service-worker.js` rule allows same-origin fetches (`connect-src 'self'`), while documents use `connect-src 'none'`. Report-Only allows resources to load. The project collects no server-side reports.
+After HTML transforms, the build computes SHA-256 over the theme script text in all six documents, preserving whitespace and converting CRLF and CR to LF. Generated `dist/_headers` sets `Content-Security-Policy` on `/*`, including HTML aliases, extensionless URLs and 404 responses. The subsequent `/service-worker.js` rule allows same-origin fetches (`connect-src 'self'`), while documents use `connect-src 'none'`. The browser blocks disallowed resources, inline scripts and style attributes. Changing the CSP headers updates the cache version so the worker fetches documents with the new policy.
 
 These files are repository configuration, not the release mechanism: they do not publish anything by themselves, and the configuration alone does not confirm an active deployment. The repository contains no deployment workflow — the GitHub Actions CI workflow only validates changes and publishes nothing.
 
@@ -740,7 +740,7 @@ A production release is prepared in this order:
 Optionally, before step 5, the same command without the `--prod` flag (`npx netlify deploy --dir=dist`) publishes a draft deploy at a separate URL without changing the production deploy. It is not a required release step.
 
 On the published Netlify URL, check the four baseline headers on the home page, an extensionless legal page, static assets, and the response to a missing URL. Confirm the 404 status, the media types for modules, CSS, and the manifest, the worker's `no-cache` header, and entry into and exit from native lightbox fullscreen.
-Also check the console for CSP violations, verify the hash against the served HTML, and confirm a single correct Report-Only policy on documents, the 404 response, and the worker.
+Also check the console for CSP violations, verify the hash against the served HTML, and confirm a single correct enforced CSP on documents, the 404 response, and the worker. After updating an existing installation, verify the CSP headers on offline documents without clearing site data.
 
 ### Accessibility
 

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-const header = "Content-Security-Policy-Report-Only";
+const header = "Content-Security-Policy";
 const workerPolicy = "default-src 'none'; script-src 'self'; connect-src 'self'";
 
 // HTML tokenization converts CRLF and lone CR to LF before CSP hashes the script.
