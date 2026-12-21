@@ -301,8 +301,10 @@ Kanoniczną ścieżką wydania jest ręczna publikacja lokalnie zbudowanego kata
 
 Repozytorium zawiera konfigurację Netlify:
 
-- `netlify.toml` — polecenie buildu `npm run build`, katalog publikacji `dist` oraz nagłówek `Cache-Control: no-cache` dla `/service-worker.js`;
+- `netlify.toml` — polecenie buildu `npm run build`, katalog publikacji `dist`, nagłówek `Cache-Control: no-cache` dla `/service-worker.js` i typ `application/manifest+json` dla `/manifest.webmanifest`;
 - `public/_redirects` — reguła `/* /404.html 404`: istniejące pliki mają pierwszeństwo, a brakujące adresy zwracają `404.html` ze statusem 404.
+
+Reguła `/*` w `netlify.toml` definiuje `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` oraz `Permissions-Policy: camera=(), microphone=(), geolocation=(), fullscreen=(self)` dla odpowiedzi statycznych, w tym dokumentów i własnej strony 404. `fullscreen=(self)` zachowuje natywny pełny ekran lightboxa. HSTS zapewnia Netlify.
 
 Pliki te są konfiguracją repozytorium, a nie mechanizmem wydania: nie publikują niczego, a sama konfiguracja nie potwierdza aktywnego wdrożenia. Repozytorium nie zawiera workflow wdrożeniowego — workflow CI w GitHub Actions tylko weryfikuje zmiany i niczego nie publikuje.
 
@@ -325,6 +327,8 @@ Wydanie produkcyjne przygotowuje się w tej kolejności:
    ```
 
 Opcjonalnie, przed krokiem 5, to samo polecenie bez flagi `--prod` (`npx netlify deploy --dir=dist`) publikuje wersję roboczą (draft deploy) pod osobnym adresem, bez zmiany wdrożenia produkcyjnego. Nie jest to wymagany krok wydania.
+
+Na opublikowanym adresie Netlify sprawdź cztery nagłówki na stronie głównej, stronie prawnej bez rozszerzenia, zasobach statycznych i odpowiedzi na brakujący adres. Potwierdź status 404, typy MIME modułów, CSS i manifestu, `no-cache` workera oraz wejście i wyjście z natywnego pełnego ekranu lightboxa.
 
 ### Dostępność
 
@@ -697,8 +701,10 @@ The canonical release path is a manual publish of the locally built `dist/` dire
 
 The repository includes Netlify configuration:
 
-- `netlify.toml` — build command `npm run build`, publish directory `dist`, and a `Cache-Control: no-cache` header for `/service-worker.js`;
+- `netlify.toml` — build command `npm run build`, publish directory `dist`, `Cache-Control: no-cache` for `/service-worker.js`, and the `application/manifest+json` media type for `/manifest.webmanifest`;
 - `public/_redirects` — the rule `/* /404.html 404`: existing files take precedence, and missing URLs return `404.html` with a 404 status.
+
+The `/*` rule in `netlify.toml` configures `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Permissions-Policy: camera=(), microphone=(), geolocation=(), fullscreen=(self)` for static responses, including HTML documents and the custom 404 page. `fullscreen=(self)` preserves native lightbox fullscreen. Netlify provides HSTS.
 
 These files are repository configuration, not the release mechanism: they do not publish anything by themselves, and the configuration alone does not confirm an active deployment. The repository contains no deployment workflow — the GitHub Actions CI workflow only validates changes and publishes nothing.
 
@@ -721,6 +727,8 @@ A production release is prepared in this order:
    ```
 
 Optionally, before step 5, the same command without the `--prod` flag (`npx netlify deploy --dir=dist`) publishes a draft deploy at a separate URL without changing the production deploy. It is not a required release step.
+
+On the published Netlify URL, check the four headers on the home page, an extensionless legal page, static assets, and the response to a missing URL. Confirm the 404 status, the media types for modules, CSS, and the manifest, the worker's `no-cache` header, and entry into and exit from native lightbox fullscreen.
 
 ### Accessibility
 
