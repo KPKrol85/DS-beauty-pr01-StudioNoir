@@ -33,6 +33,7 @@ When an implementation task is defined, apply this policy and state `Changelog: 
 
 ### Changed
 
+- Clarified browser storage, PWA installation, and consent handling across the public legal documents.
 - Preserved delivery of images fetched from the network when the service worker cannot save them to cache.
 - Restricted indexing eligibility to the canonical homepage with `noindex` on legal, 404, and offline pages.
 - Aligned legal document links and sharing metadata with extensionless canonical URLs.

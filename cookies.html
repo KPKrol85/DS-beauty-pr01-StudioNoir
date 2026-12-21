@@ -130,7 +130,7 @@
               <li>ustawienia dostępności,</li>
               <li>zapisany stan wybranej funkcjonalności.</li>
             </ul>
-            <p>Technologie funkcjonalne, które nie są konieczne do dostarczenia funkcji wyraźnie żądanej przez Użytkownika, są uruchamiane dopiero po uzyskaniu wymaganej zgody.</p>
+            <p>Wykaz poniżej opisuje moment i cel użycia każdej technologii. Zasady dotyczące zgody przedstawiono w punkcie 5.</p>
             <p>Ze względu na czas przechowywania pliki cookies i podobne technologie mogą mieć charakter:</p>
             <ul>
               <li>
@@ -152,7 +152,7 @@
                     <th scope="col">Nazwa lub klucz</th>
                     <th scope="col">Technologia</th>
                     <th scope="col">Dostawca</th>
-                    <th scope="col">Kategoria</th>
+                    <th scope="col">Moment użycia</th>
                     <th scope="col">Cel</th>
                     <th scope="col">Okres przechowywania</th>
                   </tr>
@@ -162,14 +162,13 @@
                     <th scope="row"><code>studio-noir-theme</code></th>
                     <td><code>localStorage</code></td>
                     <td>Operator (KP_Code Digital Studio)</td>
-                    <td>funkcjonalna</td>
+                    <td>Automatyczny odczyt przy otwarciu strony. Zapis przy inicjalizacji przełącznika motywu oraz po zmianie motywu przez Użytkownika, jeśli pamięć jest dostępna.</td>
                     <td>
                       Zapamiętanie motywu kolorystycznego interfejsu (wartość
                       <code>light</code>
                       lub
                       <code>dark</code>
-                      ), aby był zachowany na kolejnych podstronach i podczas kolejnych wizyt. Bieżący motyw jest zapisywany podczas inicjalizacji przełącznika motywu oraz
-                      po każdej zmianie motywu przez Użytkownika, jeśli zapis w <code>localStorage</code> jest możliwy.
+                      ), aby był zachowany na kolejnych podstronach i podczas kolejnych wizyt. Gdy nie ma prawidłowej zapisanej wartości, Serwis stosuje preferencję systemową.
                     </td>
                     <td>Trwały – bez określonego terminu wygaśnięcia, do momentu usunięcia przez Użytkownika.</td>
                   </tr>
@@ -177,15 +176,15 @@
                     <th scope="row"><code>studio-noir-install-dismissed</code></th>
                     <td><code>sessionStorage</code></td>
                     <td>Operator (KP_Code Digital Studio)</td>
-                    <td>funkcjonalna</td>
-                    <td>Zapamiętanie zamknięcia zaproszenia do instalacji lub anulowania instalacji w oknie przeglądarki (wartość <code>1</code>), aby zaproszenie nie pojawiało się ponownie w tej samej sesji karty.</td>
+                    <td>Odczyt przy obsłudze zaproszenia na stronie głównej. Zapis po zamknięciu zaproszenia lub odrzuceniu instalacji w oknie przeglądarki, jeśli pamięć jest dostępna.</td>
+                    <td>Zapamiętanie odrzucenia zaproszenia (wartość <code>1</code>), aby nie pojawiało się ponownie w tej samej sesji karty.</td>
                     <td>Sesyjny – do zakończenia sesji karty.</td>
                   </tr>
                   <tr>
                     <th scope="row"><code>/service-worker.js</code></th>
                     <td>Service Worker</td>
                     <td>Operator (KP_Code Digital Studio)</td>
-                    <td>niezbędna</td>
+                    <td>Automatyczna rejestracja podczas ładowania opublikowanego Serwisu w przeglądarce obsługującej Service Workera.</td>
                     <td>
                       Obsługa żądań stron i zasobów Serwisu, zarządzanie pamięcią Cache Storage oraz wyświetlenie zapisanej kopii strony albo strony informującej o braku połączenia w trybie offline.
                     </td>
@@ -195,7 +194,7 @@
                     <th scope="row"><code>studio-noir-*</code></th>
                     <td>Cache Storage</td>
                     <td>Operator (KP_Code Digital Studio)</td>
-                    <td>niezbędna</td>
+                    <td>Automatyczny zapis zasobów przy instalacji Service Workera oraz zapis wybranych obrazów podczas ich pobierania.</td>
                     <td>
                       Przechowywanie kopii plików Serwisu (m.in. stron, arkuszy stylów, skryptów, czcionek i grafik) w celu ich szybszego wczytywania oraz udostępnienia w trybie offline. Znak
                       <code>*</code>
@@ -206,6 +205,10 @@
                 </tbody>
               </table>
             </div>
+            <p>
+              Rejestracja Service Workera i zapis zasobów w Cache Storage odbywają się niezależnie od instalacji Serwisu jako aplikacji PWA. Wybranie opcji instalacji w zaproszeniu otwiera okno
+              przeglądarki, w którym Użytkownik może potwierdzić lub odrzucić instalację.
+            </p>
             <p>Serwis nie ustawia klasycznych plików cookies. Powyższy wykaz obejmuje wyłącznie inne technologie przechowywania danych rzeczywiście wykorzystywane w Serwisie.</p>
             <a class="legal-return" href="#cookies-toc" aria-label="Wróć do spisu treści">
               <span class="legal-return__icon" aria-hidden="true"></span>
@@ -221,17 +224,17 @@
               <li>przechowywania danych wprowadzonych lokalnie przez Użytkownika,</li>
               <li>zapewnienia działania wybranych zasobów w trybie offline.</li>
             </ul>
-            <p>Technologie nie są wykorzystywane do celów, które nie zostały opisane w niniejszym dokumencie lub w przekazanym Użytkownikowi mechanizmie zarządzania zgodą.</p>
+            <p>Serwis wykorzystuje te technologie wyłącznie do celów opisanych w niniejszym dokumencie.</p>
             <a class="legal-return" href="#cookies-toc" aria-label="Wróć do spisu treści">
               <span class="legal-return__icon" aria-hidden="true"></span>
             </a>
 
             <h2 id="cookies-legal-basis-title">5. Podstawy prawne stosowania plików cookies i&nbsp;podobnych technologii</h2>
-            <p>Stosowanie plików cookies oraz podobnych technologii odbywa się zgodnie z obowiązującymi przepisami prawa, w szczególności:</p>
+            <p>Do oceny warunków stosowania plików cookies oraz podobnych technologii mają zastosowanie w szczególności:</p>
             <ul>
-              <li>ustawą z dnia 12 lipca 2024 r. – Prawo komunikacji elektronicznej,</li>
+              <li>ustawa z dnia 12 lipca 2024 r. – Prawo komunikacji elektronicznej,</li>
               <li>
-                Rozporządzeniem Parlamentu Europejskiego i Rady (UE) 2016/679, zwanym dalej „RODO” – w zakresie, w jakim wykorzystywanie określonych technologii wiąże się z przetwarzaniem danych
+                Rozporządzenie Parlamentu Europejskiego i Rady (UE) 2016/679, zwane dalej „RODO” – w zakresie, w jakim wykorzystywanie określonych technologii wiąże się z przetwarzaniem danych
                 osobowych.
               </li>
             </ul>
@@ -249,14 +252,15 @@
             <p>Jeżeli technologie wymagające zgody wiążą się z przetwarzaniem danych osobowych, podstawą ich przetwarzania jest zgoda Użytkownika, o której mowa w art. 6 ust. 1 lit. a RODO.</p>
             <p>Podstawy przetwarzania danych osobowych związanych z technologiami niezbędnymi są określane odpowiednio do ich celu i zostały opisane w Polityce prywatności.</p>
             <p>Użytkownik może w dowolnym momencie wycofać udzieloną zgodę. Cofnięcie zgody nie wpływa na zgodność z prawem działań wykonanych przed jej wycofaniem.</p>
+            <p>Opis momentu wykonania operacji w punkcie 3 dotyczy działania Serwisu. Sam moment zapisu lub odczytu danych nie przesądza, czy dana operacja wymaga zgody.</p>
             <a class="legal-return" href="#cookies-toc" aria-label="Wróć do spisu treści">
               <span class="legal-return__icon" aria-hidden="true"></span>
             </a>
 
             <h2 id="cookies-settings-title">6. Zarządzanie ustawieniami cookies i&nbsp;podobnych technologii</h2>
+            <p>Aktualna wersja Serwisu nie udostępnia mechanizmu zarządzania zgodą. Przełącznik motywu, zamknięcie zaproszenia i okno instalacji PWA obsługują wyłącznie wskazane funkcje.</p>
             <p>Użytkownik może zarządzać technologiami przechowywania danych:</p>
             <ul>
-              <li>za pośrednictwem mechanizmu zarządzania zgodą dostępnego w Serwisie, jeżeli taki mechanizm został wdrożony,</li>
               <li>poprzez ustawienia używanej przeglądarki internetowej,</li>
               <li>poprzez usunięcie danych witryny zapisanych w przeglądarce.</li>
             </ul>
@@ -276,7 +280,7 @@
             </ul>
             <p>Szczegółowy sposób zarządzania danymi witryn zależy od rodzaju i wersji używanej przeglądarki.</p>
             <p>
-              Ograniczenie lub usunięcie technologii niezbędnych może spowodować, że niektóre funkcjonalności Serwisu przestaną działać prawidłowo albo zapisane wcześniej ustawienia zostaną utracone.
+              Ograniczenie dostępu do pamięci przeglądarki lub usunięcie danych witryny może ograniczyć działanie offline albo spowodować utratę zapisanych ustawień.
             </p>
             <p>Odmowa lub wycofanie zgody na technologie inne niż niezbędne nie powinny uniemożliwiać korzystania z podstawowych funkcjonalności Serwisu.</p>
             <a class="legal-return" href="#cookies-toc" aria-label="Wróć do spisu treści">
@@ -290,7 +294,7 @@
               Samo umieszczenie w Serwisie zwykłego odnośnika prowadzącego do zewnętrznej strony nie oznacza, że jej operator zapisuje pliki cookies na urządzeniu Użytkownika przed wybraniem tego
               odnośnika.
             </p>
-            <p>Jeżeli dana usługa wymaga zgody, jest ona uruchamiana dopiero po jej uzyskaniu.</p>
+            <p>Jeżeli przyszła integracja usługi podmiotu trzeciego będzie wymagała zgody, jej uruchomienie będzie wymagało uprzedniego uzyskania tej zgody.</p>
             <a class="legal-return" href="#cookies-toc" aria-label="Wróć do spisu treści">
               <span class="legal-return__icon" aria-hidden="true"></span>
             </a>
@@ -323,7 +327,7 @@
             <hr />
             <p>
               <strong>Data ostatniej aktualizacji:</strong>
-              27.09.2026
+              21.12.2026
             </p>
 
             <p>
