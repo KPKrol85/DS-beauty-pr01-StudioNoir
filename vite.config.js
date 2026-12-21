@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { defineConfig } from "vite";
+import { generatePolicyHeaders } from "./build/content-security-policy.js";
 import { primaryNavigation } from "./build/primary-navigation.js";
 import { sharedFooter } from "./build/shared-footer.js";
 import { sharedHeader } from "./build/shared-header.js";
@@ -17,11 +18,16 @@ function rootPages() {
     .map((entry) => entry.name);
 }
 
+function themeBootstrapText() {
+  const script = readFileSync(resolve(root, "js/theme-bootstrap.js"), "utf8").trimEnd();
+  if (!script.trim()) throw new Error("Empty theme bootstrap.");
+  return `\n${script}\n    `;
+}
+
 function inlineThemeBootstrap() {
   const name = "studio-noir-theme-bootstrap";
   const pages = rootPages();
   const marker = "<!-- studio-noir:theme-bootstrap -->";
-  const source = resolve(root, "js/theme-bootstrap.js");
 
   return {
     name,
@@ -34,8 +40,7 @@ function inlineThemeBootstrap() {
           throw new Error(`[${name}] ${page}: expected exactly one ${marker}.`);
         }
 
-        const script = readFileSync(source, "utf8").trimEnd();
-        return html.replace(marker, () => `<script>\n${script}\n    </script>`);
+        return html.replace(marker, () => `<script>${themeBootstrapText()}</script>`);
       },
     },
   };
@@ -102,8 +107,10 @@ function precacheServiceWorker() {
         ];
         if (problems.length > 0) this.error(problems.join("\n"));
 
-        // Include document/static-file contents and worker logic, not just hashed names.
-        const hash = createHash("sha256").update(worker.code);
+        // Emit hosting metadata after collecting assets. Cached responses retain their headers.
+        const headers = generatePolicyHeaders(bundle, rootPages(), themeBootstrapText());
+        this.emitFile({ type: "asset", fileName: "_headers", source: headers });
+        const hash = createHash("sha256").update(worker.code).update("\0").update(headers);
         for (const name of names) {
           hash.update(name).update("\0").update(assets.get(name)).update("\0");
         }

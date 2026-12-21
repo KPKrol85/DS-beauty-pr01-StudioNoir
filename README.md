@@ -82,6 +82,7 @@ Aktualny zakres:
 │   │   └── work/           # Work: źródła work-01…06.png, warianty AVIF/WebP work-01…06-480/800
 │   └── logo/               # logo i monogram Studio Noir
 ├── build/
+│   ├── content-security-policy.js # kontrola bootstrapu i reguły CSP dla Netlify
 │   ├── primary-navigation.js # wspólne wpisy i transformacja HTML nawigacji
 │   ├── shared-header.js    # wspólny nagłówek i warianty strony głównej/prawnych (transformacja HTML)
 │   └── shared-footer.js    # wspólna stopka i przycisk „Wróć na górę” (transformacja HTML)
@@ -203,6 +204,7 @@ Co weryfikują polecenia:
   5. w `index.html`, `privacy.html`, `terms.html` lub `cookies.html` znacznik `<!-- studio-noir:primary-navigation -->` nie występuje dokładnie raz jako jedyna zawartość jedynej listy `<ul class="nav__list">` albo znacznik `<!-- studio-noir:footer-navigation -->` nie występuje dokładnie raz jako jedyna zawartość jednej listy `<ul class="footer__list">` w jedynym elemencie `<footer>` wyrenderowanej stopki. Tę kontrolę wykonuje transformacja z `build/primary-navigation.js`, więc błąd pojawia się także przy serwowaniu strony w `npm run dev`;
   6. w `index.html`, `privacy.html`, `terms.html` lub `cookies.html` znacznik `<!-- studio-noir:shared-footer -->` nie występuje dokładnie raz, samodzielnie w wierszu, między `</main>` a `</body>` (brak, duplikat lub zniekształcony wariant), źródłowy HTML nadal zawiera ręcznie wpisany element `<footer>`, `.footer__copyright` lub `[data-back-to-top]`, albo znacznik występuje w innym dokumencie HTML. Komunikat wskazuje stronę i oczekiwany znacznik. Tę kontrolę wykonuje transformacja z `build/shared-footer.js`, również przy serwowaniu strony w `npm run dev`;
   7. znacznik `<!-- studio-noir:shared-header -->` na jednej z czterech stron treści jest brakujący, powielony, zniekształcony lub nie znajduje się samodzielnie w wierszu bezpośrednio po skip linku i przed `<main>`, na poziomie `body`; pozostał ręcznie wpisany `<header>` lub hook nagłówka/menu (`data-header`, `data-nav`, `nav__list`); albo znacznik występuje na nieobsługiwanej stronie. `build/shared-header.js` wskazuje stronę i naruszony wymóg także w development. Wygenerowana lista nagłówka podlega następnie kontroli z punktu 5.
+  8. w końcowym HTML brakuje dokumentu lub pojedynczego synchronicznego skryptu motywu w `<head>`, pojawia się dodatkowy skrypt inline albo treść bootstrapu różni się od oczekiwanej po normalizacji końców linii.
 - `npm run test:nav` — skoncentrowane testy regresji przeglądarkowej nawigacji (`tests/nav.spec.js`):
   - etykiety, kolejność, cele i działanie siedmiu linków nagłówka oraz zgodność z nimi linków stopki na stronie głównej (`/`, `/index.html`) i stronach prawnych (`/privacy`, `/terms`, `/cookies`) bez JavaScript w przeglądarce w widoku desktopowym oraz kolejność Tab i aktywacja CTA w widoku mobilnym;
   - wskaźnik bieżącej sekcji z `IntersectionObserver` i bez niego, w widoku mobilnym i desktopowym: sekcje z linkiem i bez linku, powrót na górę, wejście przez fragment `#services`, granice sekcji i zmiana rozmiaru okna;
@@ -291,6 +293,7 @@ Błąd któregokolwiek kroku przerywa zadanie i oznacza przebieg jako nieudany. 
 - sześć stron HTML;
 - katalog `assets/` z zminifikowanym JS i CSS oraz wariantami obrazów i fontami z hashem w nazwie pliku (`assetsInlineLimit: 0` wyłącza osadzanie zasobów w kodzie);
 - `service-worker.js` w katalogu głównym, bez hasha w nazwie, z wstrzykniętą listą precache, listą obrazów buforowanych na żądanie i wersją cache;
+- `_headers` z regułami CSP dla Netlify generowanymi przez `build/content-security-policy.js`;
 - niezmienione kopie plików z `public/`.
 
 Wszystkie adresy zakładają publikację w katalogu głównym domeny (`base: "/"`). Zawartość `dist/` jest generowana i nie jest edytowana ręcznie.
@@ -306,6 +309,8 @@ Repozytorium zawiera konfigurację Netlify:
 
 Reguła `/*` w `netlify.toml` definiuje `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` oraz `Permissions-Policy: camera=(), microphone=(), geolocation=(), fullscreen=(self)` dla odpowiedzi statycznych, w tym dokumentów i własnej strony 404. `fullscreen=(self)` zachowuje natywny pełny ekran lightboxa. HSTS zapewnia Netlify.
 
+Po transformacjach HTML build oblicza SHA-256 z treści skryptu motywu we wszystkich sześciu dokumentach, zachowując białe znaki i zamieniając CRLF oraz CR na LF. Wygenerowany `dist/_headers` ustawia `Content-Security-Policy-Report-Only` dla `/*`, w tym aliasów HTML, adresów bez rozszerzenia i odpowiedzi 404. Późniejsza reguła dla `/service-worker.js` dopuszcza pobieranie z własnego źródła (`connect-src 'self'`), a dokumenty mają `connect-src 'none'`. Tryb diagnostyczny nie blokuje zasobów. Projekt nie zbiera raportów na serwerze.
+
 Pliki te są konfiguracją repozytorium, a nie mechanizmem wydania: nie publikują niczego, a sama konfiguracja nie potwierdza aktywnego wdrożenia. Repozytorium nie zawiera workflow wdrożeniowego — workflow CI w GitHub Actions tylko weryfikuje zmiany i niczego nie publikuje.
 
 Wydanie produkcyjne przygotowuje się w tej kolejności:
@@ -319,7 +324,7 @@ Wydanie produkcyjne przygotowuje się w tej kolejności:
    - bez połączenia działa obsługa offline, w tym strona zastępcza `offline.html`;
    - strona błędu wyświetla się po bezpośrednim otwarciu `/404.html`.
 
-   `vite preview` nie stosuje reguł z `_redirects` ani nagłówków z `netlify.toml`, więc nie odwzorowuje w pełni działania Netlify — dlatego stronę błędu sprawdza się bezpośrednio pod `/404.html`.
+   `vite preview` nie stosuje reguł z `_redirects` ani nagłówków z `netlify.toml` i `_headers`, więc nie odwzorowuje w pełni działania Netlify — dlatego stronę błędu sprawdza się bezpośrednio pod `/404.html`.
 5. Po pozytywnej weryfikacji `dist/` publikuje się ręcznie przez Netlify CLI. Narzędzie nie jest zależnością projektu (`npx` pobiera je przy uruchomieniu), a publikacja wymaga uwierzytelnienia i wyboru właściwej witryny:
 
    ```bash
@@ -328,7 +333,8 @@ Wydanie produkcyjne przygotowuje się w tej kolejności:
 
 Opcjonalnie, przed krokiem 5, to samo polecenie bez flagi `--prod` (`npx netlify deploy --dir=dist`) publikuje wersję roboczą (draft deploy) pod osobnym adresem, bez zmiany wdrożenia produkcyjnego. Nie jest to wymagany krok wydania.
 
-Na opublikowanym adresie Netlify sprawdź cztery nagłówki na stronie głównej, stronie prawnej bez rozszerzenia, zasobach statycznych i odpowiedzi na brakujący adres. Potwierdź status 404, typy MIME modułów, CSS i manifestu, `no-cache` workera oraz wejście i wyjście z natywnego pełnego ekranu lightboxa.
+Na opublikowanym adresie Netlify sprawdź cztery nagłówki bazowe na stronie głównej, stronie prawnej bez rozszerzenia, zasobach statycznych i odpowiedzi na brakujący adres. Potwierdź status 404, typy MIME modułów, CSS i manifestu, `no-cache` workera oraz wejście i wyjście z natywnego pełnego ekranu lightboxa.
+Sprawdź też w konsoli naruszenia CSP, zgodność skrótu z dostarczonym HTML oraz obecność tylko jednej właściwej polityki Report-Only na dokumentach, odpowiedzi 404 i workerze.
 
 ### Dostępność
 
@@ -361,7 +367,7 @@ Na opublikowanym adresie Netlify sprawdź cztery nagłówki na stronie głównej
 - Strona główna i strony prawne deklarują favicony z tego samego katalogu: ICO (16, 32 i 48 px), PNG 96×96, SVG z wariantem jasnym i ciemnym zależnym od `prefers-color-scheme` przeglądarki oraz Apple touch icon 180×180. `404.html` i `offline.html` deklarują te same favicony bez Apple touch icon.
 - `js/main.js` rejestruje `/service-worker.js` po zdarzeniu `load`, wyłącznie w buildzie produkcyjnym.
 - `js/pwa-paths.js` definiuje wspólne stałe `HOME_DOCUMENT` (`/index.html`) i `OFFLINE_DOCUMENT` (`/offline.html`), używane przez kontrolę precache w `vite.config.js` i obsługę nawigacji bez połączenia w `service-worker.js`.
-- Podczas buildu plugin `studio-noir-precache` zastępuje w workerze znaczniki `__STUDIO_NOIR_PRECACHE__`, `__STUDIO_NOIR_ON_DEMAND_IMAGES__` i `__STUDIO_NOIR_CACHE_VERSION__`. Lista precache obejmuje pliki wyjściowe buildu poza samym `service-worker.js` oraz pliki z `public/` z wyjątkiem nazw zaczynających się od `_` i katalogu `assets/screenshots/`. Zrzuty ekranu manifestu pobiera wyłącznie okno instalacji przeglądarki, więc nie trafiają do cache workera ani nie wpływają na wersję cache; ikony skrótów pozostają w precache. Wyjątkiem są warianty obrazów redakcyjnych z `assets/img/about/`, `assets/img/hero/`, `assets/img/team/` i `assets/img/work/`: nie trafiają do precache instalacyjnego, lecz na osobną listę obrazów buforowanych na żądanie. Wersja cache to fragment skrótu SHA-256 z kodu workera oraz nazw i zawartości plików z obu list. Kontrole, którymi plugin przerywa build, opisuje sekcja [Weryfikacja zmian](#weryfikacja-zmian).
+- Podczas buildu plugin `studio-noir-precache` zastępuje w workerze znaczniki `__STUDIO_NOIR_PRECACHE__`, `__STUDIO_NOIR_ON_DEMAND_IMAGES__` i `__STUDIO_NOIR_CACHE_VERSION__`. Lista precache obejmuje pliki wyjściowe buildu poza `service-worker.js` i `_headers` oraz pliki z `public/` z wyjątkiem nazw zaczynających się od `_` i katalogu `assets/screenshots/`. Zrzuty ekranu manifestu pobiera wyłącznie okno instalacji przeglądarki, więc nie trafiają do cache workera ani nie wpływają na wersję cache; ikony skrótów pozostają w precache. Wyjątkiem są warianty obrazów redakcyjnych z `assets/img/about/`, `assets/img/hero/`, `assets/img/team/` i `assets/img/work/`: nie trafiają do precache instalacyjnego, lecz na osobną listę obrazów buforowanych na żądanie. Wersja cache to fragment skrótu SHA-256 z kodu workera, treści `_headers` oraz nazw i zawartości plików z obu list. Kontrole, którymi plugin przerywa build, opisuje sekcja [Weryfikacja zmian](#weryfikacja-zmian).
 - Instalacja zapisuje zasoby z listy precache w cache `studio-noir-<wersja>` i wywołuje `skipWaiting()`; aktywacja usuwa wyłącznie starsze cache z prefiksem `studio-noir-` i przejmuje otwarte karty (`clients.claim()`).
 - Nawigacja korzysta najpierw z sieci. Bez połączenia worker zwraca zapisaną stronę (również dla adresów bez rozszerzenia, np. `/privacy`) lub `offline.html`.
 - Worker przechwytuje żądania GET z tej samej domeny do zasobów z listy precache i z listy obrazów na żądanie: zwraca wpis z cache, a w razie jego braku pobiera zasób z sieci. Obraz z listy na żądanie trafia do cache bieżącej wersji dopiero po udanej odpowiedzi sieci. Bez połączenia dostępne są więc tylko te warianty obrazów, które wcześniej pobrano przy tej wersji cache; obrazy niewyświetlone lub inny wariant wybrany przez przeglądarkę mogą być niedostępne. Pozostałe żądania, żądania inne niż GET i żądania do innych domen nie są przechwytywane.
@@ -482,6 +488,7 @@ Current scope:
 │   │   └── work/           # Work: work-01…06.png sources, work-01…06-480/800 AVIF/WebP variants
 │   └── logo/               # Studio Noir logo and monogram
 ├── build/
+│   ├── content-security-policy.js # bootstrap validation and Netlify CSP rules
 │   ├── primary-navigation.js # shared entries and navigation HTML transform
 │   ├── shared-header.js    # shared header and home/legal variants (HTML transform)
 │   └── shared-footer.js    # shared footer and "Wróć na górę" button (HTML transform)
@@ -603,6 +610,7 @@ What each command verifies:
   5. in `index.html`, `privacy.html`, `terms.html`, or `cookies.html`, the `<!-- studio-noir:primary-navigation -->` marker does not appear exactly once as the only content of a single `<ul class="nav__list">`, or the `<!-- studio-noir:footer-navigation -->` marker does not appear exactly once as the only content of one `<ul class="footer__list">` inside the single `<footer>` element of the rendered footer. This check is performed by the transform in `build/primary-navigation.js`, so the error also appears when the page is served by `npm run dev`;
   6. in `index.html`, `privacy.html`, `terms.html`, or `cookies.html`, the `<!-- studio-noir:shared-footer -->` marker does not appear exactly once, on its own line, between `</main>` and `</body>` (missing, duplicated, or a malformed variant), the source HTML still contains a hand-written `<footer>` element, `.footer__copyright`, or `[data-back-to-top]`, or the marker appears in another HTML document. The message names the page and the expected marker. This check is performed by the transform in `build/shared-footer.js`, so the error also appears when the page is served by `npm run dev`;
   7. the `<!-- studio-noir:shared-header -->` marker on any of the four content pages is missing, duplicated, malformed, or is not on its own line directly after the skip link and before `<main>`, at body level; hand-written `<header>` or header/menu hooks (`data-header`, `data-nav`, `nav__list`) remain; or the marker appears on an unsupported page. `build/shared-header.js` names the page and violated requirement in development as well. The generated header list then undergoes the check in item 5.
+  8. a final document or its synchronous theme bootstrap in `<head>` is missing, another inline script appears, or the bootstrap differs from the expected text after line-ending normalization.
 - `npm run test:nav` — focused browser regression tests for the navigation (`tests/nav.spec.js`):
   - labels, order, destinations, and activation of the seven header links, and the footer links matching them, on the home page (`/`, `/index.html`) and legal pages (`/privacy`, `/terms`, `/cookies`) without browser JavaScript in the desktop layout, plus Tab order and CTA activation in the mobile layout;
   - the current-section indicator with and without `IntersectionObserver`, in mobile and desktop layouts: linked and unlinked sections, return to the top, a direct `#services` fragment load, section boundaries, and viewport resize;
@@ -691,6 +699,7 @@ A failure in any step stops the job and marks the run as failed. The workflow ha
 - the six HTML pages;
 - an `assets/` directory with minified JS and CSS, plus image variants and fonts with content hashes in their filenames (`assetsInlineLimit: 0` disables inlining assets into code);
 - `service-worker.js` at the root, without a hash in its name, with the injected precache list, on-demand image list, and cache version;
+- `_headers` with Netlify CSP rules generated by `build/content-security-policy.js`;
 - unmodified copies of the files from `public/`.
 
 All URLs assume deployment at the domain root (`base: "/"`). The contents of `dist/` are generated and are not edited manually.
@@ -706,6 +715,8 @@ The repository includes Netlify configuration:
 
 The `/*` rule in `netlify.toml` configures `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Permissions-Policy: camera=(), microphone=(), geolocation=(), fullscreen=(self)` for static responses, including HTML documents and the custom 404 page. `fullscreen=(self)` preserves native lightbox fullscreen. Netlify provides HSTS.
 
+After HTML transforms, the build computes SHA-256 over the theme script text in all six documents, preserving whitespace and converting CRLF and CR to LF. Generated `dist/_headers` sets `Content-Security-Policy-Report-Only` on `/*`, including HTML aliases, extensionless URLs and 404 responses. The subsequent `/service-worker.js` rule allows same-origin fetches (`connect-src 'self'`), while documents use `connect-src 'none'`. Report-Only allows resources to load. The project collects no server-side reports.
+
 These files are repository configuration, not the release mechanism: they do not publish anything by themselves, and the configuration alone does not confirm an active deployment. The repository contains no deployment workflow — the GitHub Actions CI workflow only validates changes and publishes nothing.
 
 A production release is prepared in this order:
@@ -719,7 +730,7 @@ A production release is prepared in this order:
    - offline behaviour works without a connection, including the `offline.html` fallback;
    - the error page renders when `/404.html` is opened directly.
 
-   `vite preview` does not apply the `_redirects` rules or the `netlify.toml` headers, so it does not fully emulate Netlify — which is why the error page is checked directly at `/404.html`.
+   `vite preview` does not apply the `_redirects` rules or headers from `netlify.toml` or `_headers`, so it does not fully emulate Netlify — which is why the error page is checked directly at `/404.html`.
 5. After successful verification, publish `dist/` manually with the Netlify CLI. The CLI is not a project dependency (`npx` fetches it on demand), and publishing requires authentication and selecting the correct site:
 
    ```bash
@@ -728,7 +739,8 @@ A production release is prepared in this order:
 
 Optionally, before step 5, the same command without the `--prod` flag (`npx netlify deploy --dir=dist`) publishes a draft deploy at a separate URL without changing the production deploy. It is not a required release step.
 
-On the published Netlify URL, check the four headers on the home page, an extensionless legal page, static assets, and the response to a missing URL. Confirm the 404 status, the media types for modules, CSS, and the manifest, the worker's `no-cache` header, and entry into and exit from native lightbox fullscreen.
+On the published Netlify URL, check the four baseline headers on the home page, an extensionless legal page, static assets, and the response to a missing URL. Confirm the 404 status, the media types for modules, CSS, and the manifest, the worker's `no-cache` header, and entry into and exit from native lightbox fullscreen.
+Also check the console for CSP violations, verify the hash against the served HTML, and confirm a single correct Report-Only policy on documents, the 404 response, and the worker.
 
 ### Accessibility
 
@@ -761,7 +773,7 @@ On the published Netlify URL, check the four headers on the home page, an extens
 - The home page and the legal pages declare favicons from the same directory: an ICO (16, 32, and 48 px), a 96×96 PNG, an SVG with light and dark variants driven by the browser's `prefers-color-scheme`, and a 180×180 Apple touch icon. `404.html` and `offline.html` declare the same favicons without the Apple touch icon.
 - `js/main.js` registers `/service-worker.js` after the `load` event, in production builds only.
 - `js/pwa-paths.js` defines the shared `HOME_DOCUMENT` (`/index.html`) and `OFFLINE_DOCUMENT` (`/offline.html`) constants, used by the precache guard in `vite.config.js` and offline navigation handling in `service-worker.js`.
-- During the build, the `studio-noir-precache` plugin replaces the `__STUDIO_NOIR_PRECACHE__`, `__STUDIO_NOIR_ON_DEMAND_IMAGES__`, and `__STUDIO_NOIR_CACHE_VERSION__` markers in the worker. The precache list covers build output files other than `service-worker.js`, plus the files from `public/`, except names starting with `_` and the `assets/screenshots/` directory. Manifest screenshots are fetched only by the browser's install dialog, so they are not stored in the worker cache and do not affect the cache version; shortcut icons remain precached. The exception is the editorial image variants from `assets/img/about/`, `assets/img/hero/`, `assets/img/team/`, and `assets/img/work/`: they are excluded from the installation precache and placed on a separate on-demand image list. The cache version is a truncated SHA-256 hash of the worker code and the names and contents of the files on both lists. The checks with which the plugin fails the build are listed under [Change Verification](#change-verification).
+- During the build, the `studio-noir-precache` plugin replaces the `__STUDIO_NOIR_PRECACHE__`, `__STUDIO_NOIR_ON_DEMAND_IMAGES__`, and `__STUDIO_NOIR_CACHE_VERSION__` markers in the worker. The precache list covers build output files other than `service-worker.js` and `_headers`, plus the files from `public/`, except names starting with `_` and the `assets/screenshots/` directory. Manifest screenshots are fetched only by the browser's install dialog, so they are not stored in the worker cache and do not affect the cache version; shortcut icons remain precached. The exception is the editorial image variants from `assets/img/about/`, `assets/img/hero/`, `assets/img/team/`, and `assets/img/work/`: they are excluded from the installation precache and placed on a separate on-demand image list. The cache version is a truncated SHA-256 hash of the worker code, the contents of `_headers`, and the names and contents of the files on both lists. The checks with which the plugin fails the build are listed under [Change Verification](#change-verification).
 - Installation stores the precache-list assets in the `studio-noir-<version>` cache and calls `skipWaiting()`; activation deletes only older caches with the `studio-noir-` prefix and takes control of open tabs (`clients.claim()`).
 - Navigation requests are network-first. When offline, the worker returns the cached page (including extensionless URLs such as `/privacy`) or `offline.html`.
 - The worker intercepts same-origin GET requests for assets on the precache list and the on-demand image list: it returns the cached entry, falling back to the network when no entry exists. An on-demand image is added to the current cache version only after a successful network response. Offline, therefore, only image variants previously fetched under that cache version are available; images that were never displayed, or a different variant selected by the browser, may be unavailable. Other requests, non-GET requests, and cross-origin requests are not intercepted.

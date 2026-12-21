@@ -99,6 +99,7 @@ When an implementation task is defined, apply this policy and state `Changelog: 
 
 ### Build and Tooling
 
+- Generated Report-Only CSP headers from the final HTML and included policy changes in service worker cache versioning.
 - Configured baseline Netlify security headers to prevent framing and MIME sniffing and limit referrer disclosure and browser permissions.
 - Configured Netlify to serve the PWA manifest with the `application/manifest+json` media type.
 - Extended on-demand service-worker image caching to the Studio photograph variants.
