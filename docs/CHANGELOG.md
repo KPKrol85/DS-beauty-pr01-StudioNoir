@@ -99,6 +99,10 @@ When an implementation task is defined, apply this policy and state `Changelog: 
 - Applied KP_Code portfolio disclosures across site content, metadata, and legal pages.
 - Refined the light theme with a dark gallery chapter and ivory mats around the hero and stylist photographs.
 
+### Fixed
+
+- Restored the compact legal return chevron size by correcting the replacement artwork's horizontal geometry.
+
 ### Build and Tooling
 
 - Included the MIT notices for the bundled modulepreload polyfill in production builds.
