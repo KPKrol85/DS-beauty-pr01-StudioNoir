@@ -4,7 +4,9 @@ This file is an attribution index for third-party materials redistributed with S
 
 Studio Noir itself is covered by the [KP_CODE Proprietary Project License](LICENSE.md). Section 8 of that license excludes third-party materials from its scope.
 
-**Zakres (PL):** Niniejszy plik jest indeksem atrybucji materiałów podmiotów trzecich dołączonych do projektu Studio Noir oraz wykorzystywanych nazw i znaków podmiotów trzecich. Nie zastępuje ani nie zmienia ich licencji, a [Własnościowa Licencja Projektu KP_CODE](LICENSE.md), zgodnie z sekcją 8, nie obejmuje tych materiałów. Indeks nie obejmuje zależności developerskich instalowanych przez npm.
+Development dependencies used only for building or testing are outside this index. It includes runtime code redistributed in the production bundle, including code injected by build tools.
+
+**Zakres (PL):** Niniejszy plik jest indeksem atrybucji materiałów podmiotów trzecich dołączonych do projektu Studio Noir oraz wykorzystywanych nazw i znaków podmiotów trzecich. Nie zastępuje ani nie zmienia ich licencji, a [Własnościowa Licencja Projektu KP_CODE](LICENSE.md), zgodnie z sekcją 8, nie obejmuje tych materiałów. Indeks obejmuje kod dostarczany w produkcyjnym pakiecie JavaScript, w tym kod dołączany przez narzędzia budowania. Zależności używane wyłącznie do budowania lub testowania pozostają poza zakresem indeksu.
 
 ## Fonts
 
@@ -31,6 +33,20 @@ Both font families are self-hosted as variable WOFF2 files and declared in [`css
 - **License text:** [`public/font-licenses/playfair-display-OFL.txt`](public/font-licenses/playfair-display-OFL.txt)
 
 The font license files are stored in `public/font-licenses/` and copied to `dist/font-licenses/` during the production build.
+
+## Redistributed runtime code
+
+### Modulepreload polyfill
+
+[Vite 8.3.1](https://github.com/vitejs/vite/blob/v8.3.1/packages/vite/src/node/plugins/modulePreloadPolyfill.ts) delegates polyfill injection to the native plugin in [Rolldown 1.2.11](https://github.com/rolldown/rolldown/tree/v1.2.11/crates/rolldown_plugin_vite_module_preload_polyfill). The browser bundle (`dist/assets/main-*.js`) includes Rolldown's port of the [Vite browser implementation](https://github.com/vitejs/vite/blob/v7.0.0/packages/vite/src/node/plugins/modulePreloadPolyfill.ts), which was adapted from Guy Bedford's `es-module-shims`. The pinned [polyfill license notice](https://github.com/rolldown/rolldown/blob/v1.2.11/crates/rolldown_plugin_vite_module_preload_polyfill/README.md#polyfill-license) identifies Bedford's copyright. The full MIT text comes from the upstream license with the same copyright notice.
+
+| Component | License and copyright | Notice |
+|---|---|---|
+| Rolldown implementation | [MIT](https://github.com/rolldown/rolldown/blob/v1.2.11/LICENSE), Copyright (c) 2024-present VoidZero Inc. & Contributors | [rolldown-modulepreload-MIT.txt](public/software-licenses/rolldown-modulepreload-MIT.txt) |
+| Vite browser implementation | [MIT](https://github.com/vitejs/vite/blob/v7.0.0/LICENSE), Copyright (c) 2019-present, VoidZero Inc. and Vite contributors | [vite-modulepreload-MIT.txt](public/software-licenses/vite-modulepreload-MIT.txt) |
+| Code derived from `es-module-shims` | [MIT](https://github.com/guybedford/es-module-shims/blob/1.0.0/LICENSE), Copyright (C) 2018-2021 Guy Bedford | [es-module-shims-modulepreload-MIT.txt](public/software-licenses/es-module-shims-modulepreload-MIT.txt) |
+
+The build copies the notices from `public/software-licenses/` to `dist/software-licenses/`. The deployed paths are under `/software-licenses/`.
 
 ## Icons
 
