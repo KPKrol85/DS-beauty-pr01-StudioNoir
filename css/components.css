@@ -1131,7 +1131,7 @@
   grid-area: next;
 }
 
-/* The exported artwork uses about 20px of a 2rem mask box with a 1px stroke,
+/* The chevron uses about 20px of a 2rem mask box with a 1px stroke,
    matching the control's hairline border. */
 .lightbox__icon {
   inline-size: 2rem;

@@ -444,7 +444,7 @@ button.gallery__item .gallery__preview {
   display: flex;
 }
 
-/* The supplied magnifier is a decorative alpha mask in the theme's gold. */
+/* The magnifier is a decorative alpha mask in the theme's gold. */
 .gallery__preview-icon {
   inline-size: 1rem;
   block-size: 1rem;

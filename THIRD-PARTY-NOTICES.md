@@ -48,21 +48,9 @@ The font license files are stored in `public/font-licenses/` and copied to `dist
 
 The build copies the notices from `public/software-licenses/` to `dist/software-licenses/`. The deployed paths are under `/software-licenses/`.
 
-## Icons
+## Replaced artwork
 
-### Gallery magnifier
-
-- **File:** [`assets/icons/look.svg`](assets/icons/look.svg)
-- **Source:** Exported from Figma using the Iconstack icon library
-- **Implementation:** Decorative, `aria-hidden` magnifier-plus icon in the "Powiększ" preview label of the six home-page gallery items, applied as a CSS alpha mask in [`css/sections.css`](css/sections.css) and drawn in the theme's gold token
-- **Unverified:** The original author, copyright holder, upstream license, and redistribution terms have not been verified, and this index does not establish any of them.
-
-### Back-to-top chevron
-
-- **File:** [`assets/icons/chevron-up.svg`](assets/icons/chevron-up.svg)
-- **Source:** Exported from Figma using the Iconstack icon library
-- **Implementation:** Decorative, `aria-hidden` upward chevron in the "Wróć na górę" button on the home and legal pages, applied as a CSS alpha mask in [`css/components.css`](css/components.css) and drawn in the theme's gold token
-- **Unverified:** The original author, copyright holder, upstream license, and redistribution terms have not been verified, and this index does not establish any of them.
+The [gallery magnifier](assets/icons/look.svg) and [navigation chevron](assets/icons/chevron-up.svg) are independently drawn for Studio Noir from basic SVG geometry. They replace the former Iconstack exports. The current build distributes the replacements.
 
 ## Third-party names and marks
 
