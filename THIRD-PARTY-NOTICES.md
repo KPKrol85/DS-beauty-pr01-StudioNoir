@@ -58,7 +58,7 @@ The Studio Noir footer contains Instagram, Facebook, GitHub, and X icons that li
 
 These names and logos are trademarks of their respective owners and are used solely to identify the corresponding services. No affiliation, sponsorship, or endorsement is implied.
 
-The upstream source and license of the SVG artwork have not been verified, and this index does not establish either.
+The project owner confirms that all four SVGs were exported from Figma and recalls Iconstack as the likely icon library. The original artwork source, applicable licenses, and redistribution terms remain unverified.
 
 - **Instagram:** [`assets/icons/instagram.svg`](assets/icons/instagram.svg) — name and visual identity associated with Meta Platforms
 - **Facebook:** [`assets/icons/facebook.svg`](assets/icons/facebook.svg) — name and visual identity associated with Meta Platforms
