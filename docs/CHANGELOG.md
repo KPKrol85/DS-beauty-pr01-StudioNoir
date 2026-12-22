@@ -35,7 +35,8 @@ When an implementation task is defined, apply this policy and state `Changelog: 
 
 - Replaced the gallery magnifier and shared navigation chevron with independently drawn SVG artwork.
 - Clarified browser storage, PWA installation, and consent handling across the public legal documents.
-- Preserved delivery of images fetched from the network when the service worker cannot save them to cache.
+- Identified Kamil Król, acting under the KP_Code Digital Studio brand, as the site operator and data controller in the legal documents.
+- Aligned the header logo's accessible name with the visible brand name and tagline.
 - Restricted indexing eligibility to the canonical homepage with `noindex` on legal, 404, and offline pages.
 - Aligned legal document links and sharing metadata with extensionless canonical URLs.
 - Aligned homepage navigation, return links, and PWA shortcuts with the canonical homepage URL.
@@ -48,14 +49,8 @@ When an implementation task is defined, apply this policy and state `Changelog: 
 - Kept the first navigation link and its focus indicator immediately visible when the mobile menu opens.
 - Improved header booking link text contrast across interactive states in the light theme.
 - Made keyboard focus indicators appear immediately during Tab and Shift+Tab navigation.
-- Updated the official KP_Code Digital Studio contact address and identified LH.pl as the email provider in the privacy policy.
+- Updated the official KP_Code Digital Studio contact address to `studio@kpcode.pl` and identified LH.pl as the email provider in the privacy policy.
 - Hid the mobile contact bar and removed its clearance in landscape viewports up to 400 pixels high.
-- Prevented the mobile contact bar from clipping focused footer social links and their outlines.
-- Kept captions and preview icons of keyboard-focused gallery cards clear of the mobile contact bar on short viewports.
-- Updated the public contact address and email provider information to reflect the move to Gmail.
-
-- Removed reserved space for the mobile contact bar from pages without it.
-- Prevented fullscreen transitions left over from a closed lightbox session from cancelling fullscreen in the next opening.
 - Clarified booking calls to action and accessible names to identify the demo and the service or stylist each card selects.
 - Replaced the PWA installation screenshot set with two dark-theme home page views for desktop and mobile.
 - Rebuilt the gallery lightbox as a photographic viewer with a dominant image, an icon toolbar, native fullscreen with a CSS fallback, swipe navigation, and background isolation for assistive technologies.
@@ -65,7 +60,6 @@ When an implementation task is defined, apply this policy and state `Changelog: 
 - Reorganized the offer into a compact service menu with inline booking links and a distinct layout for signature packages.
 - Refined the light theme with a dark gallery chapter and ivory mats around the hero and stylist photographs.
 - Replaced the hero, stylist, and gallery photography with an art-directed AI-generated collection and added a Studio photograph to the About section, with updated Polish alt text and gallery captions.
-- Refreshed the PWA installation screenshots that showed the previous photography.
 - Introduced chapter, standard, and utility section tiers with narrative background bands across the home page.
 - Replaced the placeholder favicon with Studio Noir browser, Apple touch, and PWA icons.
 - Adjusted fragment scrolling and keyboard focus clearance below the sticky header.
@@ -97,14 +91,19 @@ When an implementation task is defined, apply this policy and state `Changelog: 
 - Updated gallery editorial content while retaining AI-image disclosure in the README.
 - Kept the home-header booking CTA inactive until visible.
 - Applied KP_Code portfolio disclosures across site content, metadata, and legal pages.
-- Refined the light theme with a dark gallery chapter and ivory mats around the hero and stylist photographs.
 
 ### Fixed
 
 - Restored the compact legal return chevron size by correcting the replacement artwork's horizontal geometry.
+- Preserved delivery of images fetched from the network when the service worker cannot save them to cache.
+- Prevented the mobile contact bar from clipping focused footer social links and their outlines.
+- Kept captions and preview icons of keyboard-focused gallery cards clear of the mobile contact bar on short viewports.
+- Removed reserved space for the mobile contact bar from pages without it.
+- Prevented fullscreen transitions left over from a closed lightbox session from cancelling fullscreen in the next opening.
 
 ### Build and Tooling
 
+- Updated Vite to 8.4.5 and related build dependencies to resolve reported vulnerabilities.
 - Included the MIT notices for the bundled modulepreload polyfill in production builds.
 - Enforced separate document and service worker CSPs with a build-generated theme script hash and policy-aware cache versioning.
 - Configured baseline Netlify security headers to prevent framing and MIME sniffing and limit referrer disclosure and browser permissions.
@@ -119,7 +118,7 @@ When an implementation task is defined, apply this policy and state `Changelog: 
 - Added build guards for required HTML inputs, offline precache, and unresolved CSS variables.
 - Configured Netlify hosting and service-worker headers; retained manual CLI deployments.
 - Added Node.js 22 GitHub Actions CI with Chromium regression coverage.
-- Added Playwright checks for navigation, interactions, mobile contact bar, reveal, theme first paint, and the PWA manifest.
+- Added Playwright checks for navigation, interactions, mobile contact bar, reveal, theme first paint, the PWA manifest, and the PWA install banner.
 - Introduced impact-based changelog policy and per-task `Changelog: yes` / `Changelog: no` decisions.
 - Documented the completed-improvements archive workflow in the README.
 - Consolidated coding-agent instructions in `AGENTS.md` and `CLAUDE.md`.
