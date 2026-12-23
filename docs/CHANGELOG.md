@@ -94,6 +94,7 @@ When an implementation task is defined, apply this policy and state `Changelog: 
 
 ### Fixed
 
+- Raised the navigation breakpoint from 900px to 68.75em (1100px at the default text size) to prevent compressed or wrapped desktop header links.
 - Restored the compact legal return chevron size by correcting the replacement artwork's horizontal geometry.
 - Preserved delivery of images fetched from the network when the service worker cannot save them to cache.
 - Prevented the mobile contact bar from clipping focused footer social links and their outlines.

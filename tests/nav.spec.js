@@ -1,9 +1,10 @@
 import { expect, test } from "@playwright/test";
 
-// The header navigation switches to its inline desktop layout at 900px
-// (css/components.css, js/nav.js). The legal pages share the same markup.
+// The header navigation switches to its inline desktop layout at 68.75em,
+// 1100px at the default text size (css/components.css, js/nav.js). The legal pages share the same markup.
 const MOBILE = { width: 375, height: 812 };
-const BREAKPOINT = { width: 900, height: 800 };
+const BREAKPOINT = { width: 1100, height: 800 };
+const BELOW_BREAKPOINT = { ...BREAKPOINT, width: BREAKPOINT.width - 1 };
 const DESKTOP = { width: 1280, height: 800 };
 
 const NAV_LINKS = ["O nas", "Usługi", "Cennik", "Styliści", "Galeria", "Rezerwacja", "Kontakt"];
@@ -389,7 +390,7 @@ test.describe("primary navigation state contract", () => {
     await expect(nav.main.locator(":focus")).toHaveCount(1);
 
     await nav.landmark.getByRole("link", { name: "O nas" }).focus();
-    await page.setViewportSize({ ...MOBILE, width: 899 });
+    await page.setViewportSize({ ...MOBILE, width: BELOW_BREAKPOINT.width });
     await expectMobileMenuClosed(nav);
     await expect(nav.toggle).toBeFocused();
   });
@@ -409,7 +410,7 @@ test.describe("primary navigation state contract", () => {
       window.addEventListener("resize", () => element.blur(), { once: true });
     });
 
-    await page.setViewportSize({ ...BREAKPOINT, width: 899 });
+    await page.setViewportSize(BELOW_BREAKPOINT);
     await expectMobileMenuClosed(nav);
     await expect(nav.toggle).toBeFocused();
   });
@@ -447,6 +448,94 @@ const expectFocusedMenuControl = async (control) => {
     { reachable: true, focusVisible: true },
   ]);
 };
+
+// Rendered header boxes, measured with the site's own fonts.
+const headerGeometry = async (page) => {
+  await page.evaluate(() => document.fonts.ready);
+  return page.evaluate(() => {
+    const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+    const [inner, logo, list, cta, theme] = [
+      ".header__inner", ".logo", ".nav__list", ".nav__cta", "[data-theme-toggle]",
+    ].map(box);
+    const links = Array.from(document.querySelectorAll(".nav__link"), (link) => link.getBoundingClientRect());
+    return {
+      rows: new Set(links.map((link) => Math.round(link.top))).size,
+      logoGap: list.left - logo.right,
+      ctaGap: cta.left - list.right,
+      startInset: logo.left - inner.left,
+      endInset: inner.right - theme.right,
+      headerHeight: box("[data-header]").height,
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    };
+  });
+};
+
+const expectSingleRowHeader = (geometry, minLogoGap) => {
+  const label = JSON.stringify(geometry);
+  expect(geometry.rows, label).toBe(1);
+  expect(geometry.logoGap, label).toBeGreaterThanOrEqual(minLogoGap);
+  expect(geometry.ctaGap, label).toBeGreaterThanOrEqual(16);
+  expect(geometry.startInset, label).toBeGreaterThanOrEqual(-0.5);
+  expect(geometry.endInset, label).toBeGreaterThanOrEqual(-0.5);
+  expect(geometry.overflow, label).toBeLessThanOrEqual(0);
+};
+
+test.describe("header layout around the navigation breakpoint", () => {
+  for (const colorScheme of ["dark", "light"]) {
+    for (const route of ["/", "/privacy"]) {
+      test(`${route} ${colorScheme}: the desktop header stays on one uncompressed row`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme });
+        await page.setViewportSize(DESKTOP);
+        await page.goto(route);
+        const { headerHeight } = await headerGeometry(page);
+
+        for (const width of [BREAKPOINT.width, 1200, DESKTOP.width, 1440]) {
+          await page.setViewportSize({ ...DESKTOP, width });
+          await expectDesktopNavigation(getNav(page));
+          const geometry = await headerGeometry(page);
+          // Test browsers hide scrollbars; 96px leaves a clear gap beside a classic one.
+          expectSingleRowHeader(geometry, 96);
+          expect(geometry.headerHeight).toBeCloseTo(headerHeight, 0);
+        }
+      });
+
+      test(`${route} ${colorScheme}: narrower viewports use the menu button`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme });
+        await page.goto(route);
+        const nav = getNav(page);
+
+        for (const width of [900, 1024, BELOW_BREAKPOINT.width]) {
+          await page.setViewportSize({ ...BREAKPOINT, width });
+          await expect(nav.toggle).toBeInViewport({ ratio: 1 });
+          await expectMobileMenuClosed(nav);
+          expect((await headerGeometry(page)).overflow).toBeLessThanOrEqual(0);
+          await nav.toggle.click();
+          await expectMobileMenuOpen(nav);
+          await page.keyboard.press("Escape");
+          await expectMobileMenuClosed(nav);
+        }
+      });
+    }
+  }
+
+  test("the breakpoint follows the browser's text size", async ({ playwright, baseURL }) => {
+    // The preference applies to a whole browser process, so this test starts its own.
+    const browser = await playwright.chromium.launch({ args: ["--blink-settings=defaultFontSize=20"] });
+    try {
+      const page = await browser.newPage({ baseURL, viewport: { width: 1374, height: 800 } });
+      await page.goto("/");
+      await expect(page.locator("html")).toHaveCSS("font-size", "20px");
+      await expect(getNav(page).toggle).toBeVisible();
+      await expectMobileMenuClosed(getNav(page));
+
+      await page.setViewportSize({ width: 1375, height: 800 });
+      await expectDesktopNavigation(getNav(page));
+      expectSingleRowHeader(await headerGeometry(page), 20);
+    } finally {
+      await browser.close();
+    }
+  });
+});
 
 test.describe("mobile menu viewport reachability", () => {
   test.use({ reducedMotion: "reduce" });
@@ -561,7 +650,7 @@ test.describe("mobile menu viewport reachability", () => {
         await page.keyboard.press("Shift+Tab");
         await page.keyboard.press("Shift+Tab");
         await expectFocusedMenuControl(theme);
-        await page.setViewportSize({ width: 900, height: viewport.height });
+        await page.setViewportSize({ width: BREAKPOINT.width, height: viewport.height });
         await expectDesktopNavigation(nav);
         await expectPageUnlocked(nav);
         await expect(nav.panel).toHaveCSS("overflow-y", "visible");
@@ -573,7 +662,7 @@ test.describe("mobile menu viewport reachability", () => {
         await expect(nav.main.locator(":focus")).toHaveCount(1);
 
         await first.focus();
-        await page.setViewportSize({ width: 899, height: viewport.height });
+        await page.setViewportSize({ width: BELOW_BREAKPOINT.width, height: viewport.height });
         await expectMobileMenuClosed(nav);
         await expect(nav.toggle).toBeFocused();
         await page.setViewportSize(viewport);

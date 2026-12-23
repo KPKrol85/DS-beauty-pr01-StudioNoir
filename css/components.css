@@ -611,7 +611,7 @@
   gap: var(--space-sm);
 }
 
-@media (width < 900px) {
+@media (width < 68.75em) {
   .nav__panel {
     justify-content: flex-start;
     overflow-y: auto;
@@ -875,7 +875,12 @@
   }
 }
 
-@media (min-width: 900px) {
+/* Inline desktop navigation from 68.75em (1100px at the default text size).
+   One row needs about 878px of the 90% container; the breakpoint adds a clear
+   brand-to-navigation gap and scrollbar room. It uses em because the header is
+   sized in rem, so both follow the browser's text size. Keep every 68.75em
+   rule here in sync with DESKTOP_QUERY in js/nav.js. */
+@media (min-width: 68.75em) {
   .header__mini-cta {
     display: none;
   }
@@ -895,8 +900,8 @@
     display: none;
   }
 
-  /* Full font metrics need more room near the breakpoint. Keep the brand and
-     controls intact and let whole navigation links flow onto a second row. */
+  /* Links fit one row at the breakpoint. Wrapping whole links remains only as
+     a fallback for text enlarged beyond what the container can hold. */
   .nav__panel {
     position: static;
     flex-direction: row;
@@ -943,7 +948,7 @@
   display: none;
 }
 
-@media (width < 900px) {
+@media (width < 68.75em) {
   /* Until the menu is initialized, keep the same links in the page flow.
      The expanded header must scroll away on short screens. */
   .header:has(.nav__toggle[hidden]) {

@@ -1,8 +1,8 @@
 import { wrapTabFocus } from "./wrap-tab-focus.js";
 
 // Below this width the panel is a modal menu; from it, the inline desktop
-// navigation. Keep in sync with the 900px rules in css/components.css.
-const DESKTOP_QUERY = "(min-width: 900px)";
+// navigation. Keep in sync with the 68.75em rules in css/components.css.
+const DESKTOP_QUERY = "(min-width: 68.75em)";
 
 const getFocusableElements = (container) =>
   Array.from(
