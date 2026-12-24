@@ -103,7 +103,7 @@
 - [x] Konfiguracja hostingu, przekierowania i nagłówki bezpieczeństwa zostały zweryfikowane w środowisku produkcyjnym.
 - [x] Nie pozostały nierozwiązane problemy blokujące wydanie.
 - [x] Właściciel projektu zatwierdził wydanie.
-- [ ] Utworzono tag Git dla zatwierdzonej wersji i właściwego commita.
+- [x] Utworzono tag Git dla zatwierdzonej wersji i właściwego commita.
 - [ ] Tag został przesłany i zweryfikowany w zdalnym repozytorium.
 
 ---
