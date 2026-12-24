@@ -248,15 +248,15 @@ test.describe("two-action contact bar", () => {
         await expect(link).not.toBeFocused();
       }
 
-      const booking = page.locator("#final-cta .cta__action");
-      await booking.focus();
+      const contact = page.locator("#final-cta .cta__action");
+      await contact.focus();
       await page.keyboard.press("Tab");
       await expect(page.locator(".footer__link").first()).toBeFocused();
       await page.keyboard.press("Shift+Tab");
-      await expect(booking).toBeFocused();
+      await expect(contact).toBeFocused();
       await page.keyboard.press("Enter");
-      await expect(page).toHaveURL(/\/#booking$/);
-      await expect(page.locator("#booking")).toBeInViewport();
+      await expect(page).toHaveURL(/\/#location$/);
+      await expect(page.locator("#location")).toBeInViewport();
       const telephone = page.locator(`#location a[href="${PHONE_HREF}"]`);
       await telephone.click({ trial: true });
 
