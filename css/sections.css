@@ -109,8 +109,9 @@
   margin-bottom: 0;
 }
 
-/* Quieter than the intro: body ink softened toward the page tone. */
-.about__note {
+/* Quieter than the body copy: body ink softened toward the page tone. */
+.about__note,
+.stylists__note {
   max-inline-size: var(--measure-intro);
   margin: var(--space-lg) 0 0;
   font-size: var(--fs-sm);
@@ -216,6 +217,10 @@
   grid-area: action;
   align-self: center;
   justify-self: end;
+}
+
+.stylists__note {
+  margin-top: var(--space-md);
 }
 
 .stylists__profiles {
