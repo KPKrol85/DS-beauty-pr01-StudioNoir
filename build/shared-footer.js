@@ -80,7 +80,7 @@ function renderFooter(page) {
             <h2 class="footer__heading">Kontakt</h2>
             <address class="footer__contact">
               <div class="footer__address-block">
-                <p class="footer__address">ul. Marynarki Wojennej 12/31<br />33-100 Tarnów</p>
+                <p class="footer__address">ul. Marynarki Wojennej 12/31<br />33-100 Tarnów<br />Polska</p>
               </div>
               <a class="footer__map" href="https://www.google.com/maps/search/?api=1&amp;query=ul.%20Marynarki%20Wojennej%2012%2F31%2C%2033-100%20Tarn%C3%B3w" target="_blank" rel="noreferrer">
                 <span class="footer__map-tile" aria-hidden="true">
