@@ -109,6 +109,15 @@
   margin-bottom: 0;
 }
 
+/* Quieter than the intro: body ink softened toward the page tone. */
+.about__note {
+  max-inline-size: var(--measure-intro);
+  margin: var(--space-lg) 0 0;
+  font-size: var(--fs-sm);
+  color: color-mix(in srgb, var(--color-ink-200) 72%, var(--color-ink-900));
+  text-wrap: pretty;
+}
+
 .about__values {
   display: grid;
   margin: 0;
